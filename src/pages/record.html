@@ -2,7 +2,7 @@
   @Author: xhg
   @Date:   2025-05-20 19:30:50
   @Last Modified by:   xhg
-  @Last Modified time: 2025-05-20 19:49:55
+  @Last Modified time: 2025-05-20 20:58:11
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -40,10 +40,65 @@
             transform: translateY(-5px);
             box-shadow: 0 10px 20px rgba(0,0,0,0.1);
         }
+        .tag-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+        .tag-input-container {
+            position: relative;
+        }
+        #tagSuggestions {
+            position: absolute;
+            z-index: 1000;
+            max-height: 200px;
+            overflow-y: auto;
+            width: 100%;
+            left: 0;
+            top: 100%;
+            margin-top: 0;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .tag-input-container input {
+            position: relative;
+            z-index: 1;
+        }
         .tag-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 16px;
+            padding: 3px 10px;
             margin-right: 5px;
             margin-bottom: 5px;
-            opacity: 0.8;
+            font-size: 0.8rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .tag-badge-close {
+            margin-left: 5px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+        .tag-badge-close:hover {
+            opacity: 1;
+        }
+        .history-card .tag-badge {
+            margin-right: 4px;
+            margin-bottom: 4px;
+            padding: 2px 8px;
+            font-size: 0.75rem;
+        }
+        .suggestion-item {
+            cursor: pointer;
+            padding: 8px 12px;
+        }
+        .suggestion-item:hover {
+            background-color: #f1f3f5;
+        }
+        .suggestion-item:active {
+            background-color: #e9ecef;
         }
         .form-card {
             background: linear-gradient(135deg, #f9fafb 0%, #f1f5f9 100%);
@@ -69,13 +124,56 @@
         .error-time {
             color: #7f8c8d;
         }
+        .history-card-details {
+            background-color: #f9fafb;
+            border-top: 1px solid #e9ecef;
+            padding: 15px;
+            display: none;
+            transition: all 0.3s ease;
+        }
+        .history-card-details.show {
+            display: block;
+        }
+        .history-card-toggle {
+            cursor: pointer;
+            user-select: none;
+        }
+        .history-card-toggle:hover {
+            opacity: 0.8;
+        }
+        .record-count {
+            background-color: #e9ecef;
+            color: #495057;
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+        .tag-filter {
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .tag-filter:hover {
+            opacity: 0.7;
+        }
+        .detail-label {
+            color: #6c757d;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        .detail-content {
+            color: #2c3e50;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div class="card shadow-sm mb-4 form-card">
-            <div class="card-header bg-primary text-white">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
                 <h3 class="mb-0">错误反思记录</h3>
+                <div id="currentDateTime" class="small"></div>
             </div>
             <div class="card-body">
                 <form id="errorReflectionForm">
@@ -83,14 +181,31 @@
                         <label for="errorTitle" class="form-label">错误标题</label>
                         <input type="text" class="form-control" id="errorTitle" required>
                     </div>
+
                     <div class="mb-3">
-                        <label for="errorDescription" class="form-label">详细描述</label>
-                        <textarea class="form-control" id="errorDescription" rows="4" required></textarea>
+                        <label class="form-label">错误场景</label>
+                        <textarea class="form-control" id="errorScene" rows="3" placeholder="发生了什么？（时间/地点/相关人员）"></textarea>
                     </div>
+
                     <div class="mb-3">
-                        <label for="errorTags" class="form-label">标签 (逗号分隔)</label>
-                        <input type="text" class="form-control" id="errorTags" placeholder="例如: 编程, 前端, 性能">
+                        <label class="form-label">根本原因 (5Why分析)</label>
+                        <textarea class="form-control" id="errorRootCause" rows="3" placeholder="连续追问：为什么发生这个问题？"></textarea>
                     </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">应对策略</label>
+                        <textarea class="form-control" id="errorStrategy" rows="3" placeholder="列出1-3条具体行动项，避免再次发生"></textarea>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="errorTags" class="form-label">标签</label>
+                        <div class="tag-input-container">
+                            <div class="tag-container" id="selectedTags"></div>
+                            <input type="text" class="form-control" id="errorTags" placeholder="输入标签，按回车添加">
+                            <div class="list-group" id="tagSuggestions"></div>
+                        </div>
+                    </div>
+
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-plus-circle me-2"></i>保存反思
                     </button>
@@ -160,26 +275,17 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
     
     <script>
-        // 自定义相对时间格式化函数
-        function formatTimeAgo(date) {
-            const now = new Date();
-            const past = new Date(date);
-            const diffSeconds = Math.floor((now - past) / 1000);
-            const diffMinutes = Math.floor(diffSeconds / 60);
-            const diffHours = Math.floor(diffMinutes / 60);
-            const diffDays = Math.floor(diffHours / 24);
-            const diffMonths = Math.floor(diffDays / 30);
-            const diffYears = Math.floor(diffMonths / 12);
-
-            if (diffSeconds < 60) return '刚刚';
-            if (diffMinutes < 60) return `${diffMinutes}分钟前`;
-            if (diffHours < 24) return `${diffHours}小时前`;
-            if (diffDays < 30) return `${diffDays}天前`;
-            if (diffMonths < 12) return `${diffMonths}个月前`;
-            return `${diffYears}年前`;
-        }
+        // 预定义标签
+        const predefinedTags = [
+            '线材知识', '傻事记录', '明天安排', 
+            '好习惯养成', '保养机器', '晚上'
+        ];
 
         document.addEventListener('DOMContentLoaded', function() {
+            const currentDateTimeEl = document.getElementById('currentDateTime');
+            const tagInput = document.getElementById('errorTags');
+            const selectedTagsContainer = document.getElementById('selectedTags');
+            const tagSuggestionsEl = document.getElementById('tagSuggestions');
             const form = document.getElementById('errorReflectionForm');
             const historyList = document.getElementById('historyList');
             const successToast = new bootstrap.Toast(document.getElementById('successToast'));
@@ -199,55 +305,329 @@
                     .replace(/'/g, "&#039;");
             }
 
+            // 更新当前时间
+            function updateDateTime() {
+                const now = new Date();
+                currentDateTimeEl.textContent = now.toLocaleString('zh-CN', {
+                    year: 'numeric',
+                    month: '2-digit',
+                    day: '2-digit',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit'
+                });
+            }
+            updateDateTime();
+            setInterval(updateDateTime, 1000);
+
+            // 标签管理
+            const selectedTags = new Set();
+            const tagFrequency = new Map();
+
+            // 为标签生成一致的颜色
+            function generateTagColor(tag) {
+                // 更复杂的哈希函数
+                let hash = 0;
+                for (let i = 0; i < tag.length; i++) {
+                    hash = ((hash << 5) - hash) + tag.charCodeAt(i);
+                    hash = hash & hash; // 转换为32位整数
+                }
+
+                // 扩展的柔和颜色调色板
+                const palette = [
+                    { bg: '#E6F3FF', text: '#1A5F7A' },   // 蓝色系
+                    { bg: '#FFF0E6', text: '#A44200' },   // 橙色系
+                    { bg: '#E6FFE9', text: '#2C5E1A' },   // 绿色系
+                    { bg: '#F0E6FF', text: '#5A1E5C' },   // 紫色系
+                    { bg: '#FFE6F2', text: '#8C2F5A' },   // 粉色系
+                    { bg: '#E6FFFC', text: '#1A7F7D' },   // 青色系
+                    { bg: '#FFF6E6', text: '#A66829' },   // 棕色系
+                    { bg: '#E6E6FF', text: '#3A3A8C' },   // 深蓝色系
+                    { bg: '#FFE6E6', text: '#8C2F2F' },   // 深红色系
+                    { bg: '#E6FFF0', text: '#2F8C4F' }    // 深绿色系
+                ];
+
+                // 使用更复杂的哈希算法选择颜色
+                const colorIndex = Math.abs(hash) % palette.length;
+                return palette[colorIndex];
+            }
+
+            function renderSelectedTags() {
+                selectedTagsContainer.innerHTML = Array.from(selectedTags).map(tag => {
+                    const { bg, text } = generateTagColor(tag);
+                    return `
+                        <span class="tag-badge" style="background-color: ${bg}; color: ${text};">
+                            ${tag}
+                            <span class="tag-badge-close" onclick="removeTag('${tag}')">×</span>
+                        </span>
+                    `;
+                }).join('');
+            }
+
+            function removeTag(tag) {
+                selectedTags.delete(tag);
+                renderSelectedTags();
+            }
+
+            window.removeTag = removeTag;
+
+            function getHistoricalTags() {
+                const storedRecords = localStorage.getItem('errorReflections');
+                const records = storedRecords ? JSON.parse(storedRecords) : [];
+                
+                // 统计标签频率
+                const tagFrequencyMap = new Map();
+                records.forEach(record => {
+                    record.tags.forEach(tag => {
+                        tagFrequencyMap.set(tag, (tagFrequencyMap.get(tag) || 0) + 1);
+                    });
+                });
+
+                // 按频率降序排序
+                return Array.from(tagFrequencyMap.entries())
+                    .sort((a, b) => b[1] - a[1])
+                    .map(entry => entry[0]);
+            }
+
+            tagInput.addEventListener('focus', function() {
+                const historicalTags = getHistoricalTags();
+                const suggestions = historicalTags.filter(tag => 
+                    !selectedTags.has(tag)
+                );
+
+                if (suggestions.length > 0) {
+                    tagSuggestionsEl.innerHTML = suggestions.map(tag => `
+                        <a href="#" class="list-group-item list-group-item-action suggestion-item" onclick="event.preventDefault(); addTag('${tag}')">
+                            ${tag}
+                        </a>
+                    `).join('');
+                    tagSuggestionsEl.style.display = 'block';
+                } else {
+                    tagSuggestionsEl.style.display = 'none';
+                }
+            });
+
+            // 点击输入框外部时隐藏建议
+            document.addEventListener('click', function(event) {
+                if (!tagInput.contains(event.target) && !tagSuggestionsEl.contains(event.target)) {
+                    tagSuggestionsEl.style.display = 'none';
+                }
+            });
+
+            tagInput.addEventListener('blur', function() {
+                // 短暂延迟，确保点击事件能够触发
+                setTimeout(() => {
+                    tagSuggestionsEl.style.display = 'none';
+                }, 200);
+            });
+
+            tagInput.addEventListener('input', function() {
+                const input = this.value.trim();
+                const isHashTag = input.startsWith('#');
+                const searchTerm = isHashTag ? input.slice(1).toLowerCase() : input.toLowerCase();
+
+                let suggestions = [];
+                if (isHashTag) {
+                    // 如果以#开头，显示历史标签
+                    suggestions = getHistoricalTags().filter(tag => 
+                        tag.toLowerCase().includes(searchTerm) && !selectedTags.has(tag)
+                    );
+                } else {
+                    // 否则显示预定义标签
+                    suggestions = predefinedTags.filter(tag => 
+                        tag.toLowerCase().includes(searchTerm) && !selectedTags.has(tag)
+                    );
+                }
+
+                tagSuggestionsEl.innerHTML = suggestions.map(tag => `
+                    <a href="#" class="list-group-item list-group-item-action suggestion-item" onclick="addTag('${tag}')">
+                        ${tag}
+                    </a>
+                `).join('');
+            });
+
+            function addTag(tag) {
+                if (tag && !selectedTags.has(tag)) {
+                    selectedTags.add(tag);
+                    renderSelectedTags();
+                    tagInput.value = '';
+                    tagSuggestionsEl.innerHTML = '';
+                }
+            }
+
+            window.addTag = addTag;
+
+            tagInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const tag = this.value.trim();
+                    if (tag.startsWith('#')) {
+                        const cleanTag = tag.slice(1);
+                        if (cleanTag) {
+                            addTag(cleanTag);
+                        }
+                    } else if (tag) {
+                        addTag(tag);
+                    }
+                }
+            });
+
+            // 相对时间格式化函数
+            function formatTimeAgo(timestamp) {
+                const now = new Date();
+                const past = new Date(timestamp);
+                const diffMs = now - past;
+                const diffSeconds = Math.floor(diffMs / 1000);
+                const diffMinutes = Math.floor(diffSeconds / 60);
+                const diffHours = Math.floor(diffMinutes / 60);
+                const diffDays = Math.floor(diffHours / 24);
+
+                if (diffSeconds < 60) {
+                    return `${diffSeconds}秒前`;
+                } else if (diffMinutes < 60) {
+                    return `${diffMinutes}分钟前`;
+                } else if (diffHours < 24) {
+                    return `${diffHours}小时前`;
+                } else if (diffDays < 7) {
+                    return `${diffDays}天前`;
+                } else {
+                    // 超过一周则显示具体日期
+                    return past.toLocaleString('zh-CN', {
+                        year: 'numeric',
+                        month: '2-digit',
+                        day: '2-digit',
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                }
+            }
+
             // 渲染历史记录
-            function renderHistoryList() {
+            function renderHistoryList(filterTag = null) {
                 try {
                     const storedRecords = localStorage.getItem('errorReflections');
-                    const records = storedRecords ? JSON.parse(storedRecords) : [];
+                    let records = storedRecords ? JSON.parse(storedRecords) : [];
+
+                    // 如果有标签过滤，则只显示包含该标签的记录
+                    if (filterTag) {
+                        records = records.filter(record => 
+                            record.tags.includes(filterTag)
+                        );
+                    }
 
                     // 按时间倒序排序
                     const sortedRecords = records.sort((a, b) => 
                         new Date(b.createdAt) - new Date(a.createdAt)
                     );
 
+                    // 更新历史记录标题
+                    const historyHeader = document.querySelector('.card-header.bg-secondary');
+                    if (historyHeader) {
+                        historyHeader.innerHTML = `
+                            <h4 class="mb-0">
+                                历史记录 
+                                <span class="record-count">${sortedRecords.length}</span>
+                                ${filterTag ? `<span class="ms-2 text-white-50">筛选标签: ${filterTag}</span>` : ''}
+                            </h4>
+                            <button id="clearHistoryBtn" class="btn btn-sm" title="清空记录">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        `;
+                    }
+
                     if (sortedRecords.length === 0) {
                         historyList.innerHTML = `
                             <div class="text-center text-muted py-4">
                                 <i class="bi bi-journal-text" style="font-size: 3rem;"></i>
-                                <p class="mt-3">暂无错误反思记录</p>
+                                <p class="mt-3">
+                                    ${filterTag ? `没有包含 "${filterTag}" 标签的记录` : '暂无错误反思记录'}
+                                </p>
                             </div>
                         `;
                         return;
                     }
 
-                    historyList.innerHTML = sortedRecords.map(record => `
-                        <div class="card history-card shadow-sm" data-id="${record.id}">
-                            <div class="card-body">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div class="flex-grow-1">
-                                        <h5 class="card-title error-title mb-2">
-                                            ${record.title.slice(0, 20)}${record.title.length > 20 ? '...' : ''}
-                                        </h5>
-                                        <p class="card-text error-time small mb-2">
-                                            <i class="bi bi-clock me-1"></i>${formatTimeAgo(record.createdAt)}
-                                        </p>
-                                        <div class="mb-2">
-                                            ${record.tags.map(tag => `
-                                                <span class="badge bg-secondary tag-badge">${tag}</span>
-                                            `).join('')}
+                    historyList.innerHTML = sortedRecords.map((record, index) => {
+                        const tagHtml = record.tags.map(tag => {
+                            const { bg, text } = generateTagColor(tag);
+                            return `
+                                <span class="tag-badge tag-filter" style="background-color: ${bg}; color: ${text};" onclick="filterByTag('${tag}')">
+                                    ${tag}
+                                </span>
+                            `;
+                        }).join('');
+
+                        return `
+                            <div class="card history-card shadow-sm" data-id="${record.id}">
+                                <div class="card-body history-card-toggle">
+                                    <div class="d-flex justify-content-between align-items-start">
+                                        <div class="flex-grow-1">
+                                            <h5 class="card-title error-title mb-2">
+                                                ${record.title.slice(0, 20)}${record.title.length > 20 ? '...' : ''}
+                                            </h5>
+                                            <p class="card-text error-time small mb-2">
+                                                <i class="bi bi-clock me-1"></i>${formatTimeAgo(record.createdAt)}
+                                            </p>
+                                            <div class="mb-2">
+                                                ${tagHtml}
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-sm btn-outline-danger delete-record" title="删除记录">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="history-card-details" id="details-${index}">
+                                    <div class="row">
+                                        <div class="col-md-6 mb-3">
+                                            <div class="detail-label">错误场景</div>
+                                            <div class="detail-content">${record.scene || '未描述'}</div>
+                                        </div>
+                                        <div class="col-md-6 mb-3">
+                                            <div class="detail-label">根本原因</div>
+                                            <div class="detail-content">${record.rootCause || '未分析'}</div>
+                                        </div>
+                                        <div class="col-12 mb-3">
+                                            <div class="detail-label">应对策略</div>
+                                            <div class="detail-content">${record.strategy || '未制定'}</div>
                                         </div>
                                     </div>
-                                    <button class="btn btn-sm btn-outline-danger delete-record" title="删除记录">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
                                 </div>
                             </div>
-                        </div>
-                    `).join('');
+                        `;
+                    }).join('');
+
+                    // 添加卡片展开/收起事件
+                    document.querySelectorAll('.history-card-toggle').forEach((toggle, index) => {
+                        toggle.addEventListener('click', function() {
+                            // 先关闭所有其他详情
+                            document.querySelectorAll('.history-card-details').forEach(details => {
+                                if (details.id !== `details-${index}`) {
+                                    details.classList.remove('show');
+                                }
+                            });
+
+                            const detailsCard = document.getElementById(`details-${index}`);
+                            detailsCard.classList.toggle('show');
+                        });
+                    });
+
+                    // 点击外部关闭详情
+                    document.addEventListener('click', function(event) {
+                        const historyCards = document.querySelectorAll('.history-card');
+                        historyCards.forEach(card => {
+                            const detailsCard = card.querySelector('.history-card-details');
+                            if (detailsCard.classList.contains('show') && 
+                                !card.contains(event.target)) {
+                                detailsCard.classList.remove('show');
+                            }
+                        });
+                    });
 
                     // 添加删除记录事件监听
                     document.querySelectorAll('.delete-record').forEach(btn => {
-                        btn.addEventListener('click', function() {
+                        btn.addEventListener('click', function(event) {
+                            event.stopPropagation(); // 阻止冒泡
                             const cardToDelete = this.closest('.history-card');
                             currentRecordToDelete = cardToDelete.dataset.id;
                             deleteConfirmModal.show();
@@ -259,6 +639,13 @@
                     historyList.innerHTML = '<p class="text-danger text-center">加载记录出错</p>';
                 }
             }
+
+            // 标签筛选函数
+            function filterByTag(tag) {
+                renderHistoryList(tag);
+            }
+
+            window.filterByTag = filterByTag;
 
             // 确认删除按钮事件
             confirmDeleteBtn.addEventListener('click', function() {
@@ -296,26 +683,19 @@
             form.addEventListener('submit', function(e) {
                 e.preventDefault();
 
-                // 获取并转义输入
-                const title = escapeHtml(document.getElementById('errorTitle').value.trim());
-                const description = escapeHtml(document.getElementById('errorDescription').value.trim());
-                const tags = document.getElementById('errorTags').value
-                    .split(',')
-                    .map(tag => escapeHtml(tag.trim()))
-                    .filter(tag => tag !== '');
-
-                // 创建错误记录对象
-                const errorRecord = {
-                    id: Date.now(), // 使用时间戳作为唯一ID
-                    title: title,
-                    description: description,
-                    tags: tags,
+                // 收集所有表单数据
+                const formData = {
+                    title: escapeHtml(document.getElementById('errorTitle').value.trim()),
+                    scene: escapeHtml(document.getElementById('errorScene').value.trim()),
+                    rootCause: escapeHtml(document.getElementById('errorRootCause').value.trim()),
+                    strategy: escapeHtml(document.getElementById('errorStrategy').value.trim()),
+                    tags: Array.from(selectedTags),
                     createdAt: new Date().toISOString()
                 };
 
                 // 获取现有记录并添加新记录
                 const records = JSON.parse(localStorage.getItem('errorReflections') || '[]');
-                records.push(errorRecord);
+                records.push(formData);
                 localStorage.setItem('errorReflections', JSON.stringify(records));
 
                 // 显示成功toast
@@ -323,6 +703,8 @@
 
                 // 重置表单并刷新历史记录
                 form.reset();
+                selectedTags.clear();
+                renderSelectedTags();
                 renderHistoryList();
             });
 
