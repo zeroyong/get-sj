@@ -1,0 +1,122 @@
+<!-- 
+  @Author: xhg
+  @Date:   2025-05-20 19:00:01
+  @Last Modified by:   xhg
+  @Last Modified time: 2025-05-20 19:05:47
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <title>夸夸我 - 温暖鼓励生成器</title>
+        <style>
+            body {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                background: linear-gradient(135deg, #f6d365 0%, #fda085 100%);
+                margin: 0;
+                text-align: center;
+            }
+            .container {
+                background-color: white;
+                padding: 40px;
+                border-radius: 15px;
+                box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+                width: 90%;
+                max-width: 500px;
+                transition: transform 0.3s ease;
+            }
+            .container:hover {
+                transform: scale(1.02);
+            }
+            input {
+                width: 100%;
+                padding: 15px;
+                margin-bottom: 20px;
+                border: 2px solid #e0e0e0;
+                border-radius: 10px;
+                font-size: 16px;
+                outline: none;
+                transition: all 0.3s ease;
+                box-sizing: border-box;
+            }
+            input:focus {
+                border-color: #fda085;
+                box-shadow: 0 0 10px rgba(253, 160, 133, 0.2);
+            }
+            button {
+                background: linear-gradient(to right, #f6d365, #fda085);
+                color: white;
+                border: none;
+                padding: 12px 25px;
+                border-radius: 8px;
+                cursor: pointer;
+                font-size: 16px;
+                transition: all 0.3s ease;
+                font-weight: bold;
+            }
+            button:hover {
+                opacity: 0.9;
+                transform: translateY(-3px);
+                box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            }
+            #result {
+                margin-top: 25px;
+                font-size: 18px;
+                line-height: 1.6;
+                color: #333;
+                min-height: 60px;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>夸夸我 🌟</h1>
+            <input type="text" id="taskInput" placeholder="输入你的任务或想被夸的内容">
+            <button onclick="generateCompliment()">夸夸我！</button>
+            <div id="result"></div>
+        </div>
+
+        <script>
+            const compliments = [
+                "哇！我听到你的任务后，内心已经激动得不能自已！🌈 我相信你一定能完美地完成它！",
+                "你的想法真的让我眼前一亮！👏 我已经迫不及待想看到你的成果了！",
+                "每一个挑战对你来说都是一次成长的机会，我好期待看你如何征服它！💖",
+                "你知道吗？你的潜力简直是无限的！🚀 这个任务简直就是为你量身定制的！",
+                "我对你充满信心！⚡ 你的执行力和创造力将会让这个任务变得与众不同！",
+                "你的勇气和决心，已经注定了成功！🏆 加油，我在这里为你加油！",
+                "即使遇到困难，我相信你也能找到最佳解决方案！🌟 你是最棒的！",
+                "你的毅力和智慧，将会让这个任务变得轻而易举！💪 相信自己！",
+                "我已经迫不及待想象你完成这个任务后的模样了！🌈 你将会闪耀！",
+                "每一个小小的进步，都是通向成功的重要一步！🎉 我为你感到骄傲！"
+            ];
+
+            function generateCompliment() {
+                const taskInput = document.getElementById('taskInput');
+                const resultDiv = document.getElementById('result');
+                
+                if (taskInput.value.trim() === '') {
+                    resultDiv.innerHTML = '请告诉我你的任务，我已经迫不及待想为你加油了！🤔';
+                    return;
+                }
+
+                const randomCompliment = compliments[Math.floor(Math.random() * compliments.length)];
+                resultDiv.innerHTML = `关于"${taskInput.value}"，${randomCompliment}`;
+            }
+
+            // 添加回车触发功能
+            document.getElementById('taskInput').addEventListener('keypress', function(event) {
+                if (event.key === 'Enter') {
+                    generateCompliment();
+                }
+            });
+        </script>
+    </body>
+</html>

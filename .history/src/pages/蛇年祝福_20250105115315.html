@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>蛇年祝福生成器</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #fff9f0;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 400px;
+        }
+        .title {
+            color: #e67e22;
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        .message {
+            color: #666;
+            font-size: 16px;
+            line-height: 1.6;
+            margin: 20px 0;
+        }
+        input {
+            width: 200px;
+            padding: 8px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            text-align: center;
+        }
+        button {
+            background-color: #e67e22;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #d35400;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="title">随机蛇年祝福</h1>
+        <div class="message" id="blessing"></div>
+        <input type="text" id="name" placeholder="请输入姓名">
+        <br>
+        <button onclick="generateBlessing()">获取随机祝福</button>
+    </div>
+
+    <script>
+        const blessings = [
+            "蛇年祝您健康常伴，事业高升，爱情甜蜜，家庭幸福，财源滚滚，好运连连！",
+            "新春佳节到，愿您蛇年好运到，事业步步高，生活美满又逍遥！",
+            "蛇年大吉，愿您工作顺心，生活如意，幸福美满永相随！",
+            "祝您蛇年财运亨通，事业有成，阖家欢乐，万事如意！",
+            "蛇年送祝福，愿您前程似锦，家庭和睦，事业腾达，幸福安康！",
+            "蛇年新春到，祝您身体健康，工作顺利，生活美满，笑口常开！"
+        ];
+
+        function generateBlessing() {
+            const nameInput = document.getElementById('name');
+            const blessingDiv = document.getElementById('blessing');
+            const name = nameInput.value.trim() || '朋友';
+            
+            const randomBlessing = blessings[Math.floor(Math.random() * blessings.length)];
+            blessingDiv.textContent = name + "，" + randomBlessing;
+        }
+
+        // 页面加载时显示一条随机祝福
+        window.onload = function() {
+            generateBlessing();
+        }
+    </script>
+</body>
+</html>

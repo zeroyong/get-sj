@@ -1,0 +1,191 @@
+<!--
+ * @Author: xhg
+ * @Date: 2025-01-05 11:52:14
+ * @LastEditors: xhg
+ * @LastEditTime: 2025-01-05 11:56:50
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>蛇年祝福生成器</title>
+ <style>
+  body {
+   display: flex;
+   justify-content: center;
+   align-items: center;
+   height: 100vh;
+   margin: 0;
+   background-color: #fff9f0;
+   font-family: "Microsoft YaHei", sans-serif;
+  }
+
+  .container {
+   background-color: #fff;
+   padding: 30px;
+   border-radius: 10px;
+   box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+   text-align: center;
+   width: 400px;
+  }
+
+  .title {
+   color: #e67e22;
+   font-size: 24px;
+   margin-bottom: 20px;
+  }
+
+  .message {
+   color: #666;
+   font-size: 16px;
+   line-height: 1.6;
+   margin: 20px 0;
+   cursor: pointer;
+   user-select: all;
+  }
+
+  input {
+   width: 200px;
+   padding: 8px;
+   margin: 10px 0;
+   border: 1px solid #ddd;
+   border-radius: 4px;
+   text-align: center;
+   outline: none;
+  }
+
+  input:focus {
+   border-color: #e67e22;
+  }
+
+  button {
+   background-color: #e67e22;
+   color: white;
+   border: none;
+   padding: 10px 20px;
+   border-radius: 4px;
+   cursor: pointer;
+   font-size: 16px;
+  }
+
+  button:hover {
+   background-color: #d35400;
+  }
+
+  .toast {
+   position: fixed;
+   top: 50%;
+   left: 50%;
+   transform: translate(-50%, -50%);
+   background-color: rgba(0, 0, 0, 0.7);
+   color: white;
+   padding: 10px 20px;
+   border-radius: 4px;
+   display: none;
+   animation: fadeInOut 1.5s ease;
+  }
+
+  @keyframes fadeInOut {
+   0% {
+    opacity: 0;
+   }
+
+   20% {
+    opacity: 1;
+   }
+
+   80% {
+    opacity: 1;
+   }
+
+   100% {
+    opacity: 0;
+   }
+  }
+ </style>
+</head>
+
+<body>
+ <div class="container">
+  <h1 class="title">随机蛇年祝福</h1>
+  <div class="message" id="blessing" onclick="copyToClipboard()"></div>
+  <input type="text" id="name" placeholder="请输入姓名">
+  <br>
+  <button onclick="generateBlessing()">获取随机祝福</button>
+ </div>
+
+ <div id="toast" class="toast">复制成功！</div>
+
+ <script>
+  async function fetchBlessings() {
+   try {
+    const response = await fetch('2025蛇年简短祝福语100句.html');
+    const html = await response.text();
+    
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = html;
+    
+    const paragraphs = tempDiv.querySelectorAll('.content p');
+    
+    const blessings = Array.from(paragraphs)
+      .map(p => {
+        const text = p.textContent.trim();
+        return text.replace(/^\s*\d+、/, '').trim();
+      })
+      .filter(text => text.length > 0);
+    
+    return blessings;
+   } catch (error) {
+    console.error('Error fetching blessings:', error);
+    return [
+     "蛇年祝您健康常伴，事业高升，爱情甜蜜，家庭幸福，财源滚滚，好运连连！",
+     "新春佳节到，愿您蛇年好运到，事业步步高，生活美满又逍遥！",
+     "蛇年大吉，愿您工作顺心，生活如意，幸福美满永相随！",
+     "祝您蛇年财运亨通，事业有成，阖家欢乐，万事如意！",
+     "蛇年送祝福，愿您前程似锦，家庭和睦，事业腾达，幸福安康！",
+     "蛇年新春到，祝您身体健康，工作顺利，生活美满，笑口常开！"
+    ];
+   }
+  }
+
+  let blessingsArray = [];
+
+  window.onload = async function() {
+   blessingsArray = await fetchBlessings();
+   generateBlessing();
+  }
+
+  function generateBlessing() {
+   const nameInput = document.getElementById('name');
+   const blessingDiv = document.getElementById('blessing');
+   const name = nameInput.value.trim() || '朋友';
+   
+   const randomBlessing = blessingsArray[Math.floor(Math.random() * blessingsArray.length)];
+   blessingDiv.textContent = "亲爱的" + name + "，" + randomBlessing;
+  }
+
+  function copyToClipboard() {
+   const blessingText = document.getElementById('blessing').textContent;
+
+   const textarea = document.createElement('textarea');
+   textarea.value = blessingText;
+   document.body.appendChild(textarea);
+
+   textarea.select();
+   document.execCommand('copy');
+
+   document.body.removeChild(textarea);
+
+   const toast = document.getElementById('toast');
+   toast.style.display = 'block';
+
+   setTimeout(() => {
+    toast.style.display = 'none';
+   }, 1500);
+  }
+ </script>
+</body>
+
+</html>

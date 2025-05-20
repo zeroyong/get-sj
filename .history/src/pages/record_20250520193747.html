@@ -1,0 +1,181 @@
+<!-- 
+  @Author: xhg
+  @Date:   2025-05-20 19:30:50
+  @Last Modified by:   xhg
+  @Last Modified time: 2025-05-20 19:37:35
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>错误反思记录</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f4f6f9;
+        }
+        .container {
+            max-width: 800px;
+            margin-top: 50px;
+        }
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1050;
+        }
+        #historyList {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .history-card {
+            margin-bottom: 15px;
+        }
+        .tag-badge {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+                <h3 class="mb-0">错误反思记录</h3>
+            </div>
+            <div class="card-body">
+                <form id="errorReflectionForm">
+                    <div class="mb-3">
+                        <label for="errorTitle" class="form-label">错误标题</label>
+                        <input type="text" class="form-control" id="errorTitle" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="errorDescription" class="form-label">详细描述</label>
+                        <textarea class="form-control" id="errorDescription" rows="4" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label for="errorTags" class="form-label">标签 (逗号分隔)</label>
+                        <input type="text" class="form-control" id="errorTags" placeholder="例如: 编程, 前端, 性能">
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存反思</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h4 class="mb-0">历史记录</h4>
+            </div>
+            <div class="card-body">
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="successToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-success text-white">
+                <strong class="me-auto">成功</strong>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body bg-success text-white">
+                错误反思记录成功！
+            </div>
+        </div>
+    </div>
+
+    <!-- Day.js for time formatting -->
+    <script src="https://unpkg.com/dayjs@1.8.21/dayjs.min.js"></script>
+    <script src="https://unpkg.com/dayjs@1.8.21/plugin/relativeTime.js"></script>
+    
+    <!-- Bootstrap 5 JS and Popper.js -->
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.6/dist/umd/popper.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.min.js"></script>
+    
+    <script>
+        // 配置 Day.js 相对时间插件
+        dayjs.extend(dayjs_plugin_relativeTime);
+        dayjs.locale('zh-cn');
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const form = document.getElementById('errorReflectionForm');
+            const historyList = document.getElementById('historyList');
+            const successToast = new bootstrap.Toast(document.getElementById('successToast'));
+
+            // 防止XSS的安全转义函数
+            function escapeHtml(unsafe) {
+                return unsafe
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            }
+
+            // 渲染历史记录
+            function renderHistoryList() {
+                const records = JSON.parse(localStorage.getItem('errorReflections') || '[]')
+                    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+                if (records.length === 0) {
+                    historyList.innerHTML = '<p class="text-muted text-center">暂无历史记录</p>';
+                    return;
+                }
+
+                historyList.innerHTML = records.map(record => `
+                    <div class="card history-card">
+                        <div class="card-body">
+                            <h5 class="card-title">${record.title.slice(0, 20)}${record.title.length > 20 ? '...' : ''}</h5>
+                            <p class="card-text text-muted small mb-2">${dayjs(record.createdAt).fromNow()}</p>
+                            <div class="mb-2">
+                                ${record.tags.map(tag => `
+                                    <span class="badge bg-secondary tag-badge">${tag}</span>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                // 获取并转义输入
+                const title = escapeHtml(document.getElementById('errorTitle').value.trim());
+                const description = escapeHtml(document.getElementById('errorDescription').value.trim());
+                const tags = document.getElementById('errorTags').value
+                    .split(',')
+                    .map(tag => escapeHtml(tag.trim()))
+                    .filter(tag => tag !== '');
+
+                // 创建错误记录对象
+                const errorRecord = {
+                    id: Date.now(),
+                    title: title,
+                    description: description,
+                    tags: tags,
+                    createdAt: new Date().toISOString()
+                };
+
+                // 获取现有记录并添加新记录
+                const records = JSON.parse(localStorage.getItem('errorReflections') || '[]');
+                records.push(errorRecord);
+                localStorage.setItem('errorReflections', JSON.stringify(records));
+
+                // 显示成功toast
+                successToast.show();
+
+                // 重置表单并刷新历史记录
+                form.reset();
+                renderHistoryList();
+            });
+
+            // 初始渲染历史记录
+            renderHistoryList();
+        });
+    </script>
+</body>
+</html>

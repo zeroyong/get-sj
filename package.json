@@ -1,0 +1,26 @@
+{
+  "name": "get-sj",
+  "version": "0.0.0",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0-rc.12",
+    "cors": "^2.8.5",
+    "express": "^4.18.1",
+    "forever": "^4.0.3",
+    "http": "^0.0.1-security",
+    "https": "^1.0.0",
+    "iconv-lite": "^0.6.3",
+    "mysql": "^2.18.1",
+    "node-windows": "^1.0.0-beta.8",
+    "url": "^0.11.0",
+    "vue": "^3.0.4",
+    "vue-route": "^1.5.1"
+  },
+  "devDependencies": {
+    "@vue/compiler-sfc": "^3.0.4",
+    "vite": "^1.0.0-rc.13"
+  }
+}

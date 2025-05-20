@@ -1,0 +1,96 @@
+<!-- 
+  @Author: xhg
+  @Date:   2025-05-20 19:00:01
+  @Last Modified by:   xhg
+  @Last Modified time: 2025-05-20 19:02:47
+-->
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8">
+        <title>夸夸我 - 温暖鼓励生成器</title>
+        <style>
+            body {
+                font-family: 'Arial', sans-serif;
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                height: 100vh;
+                background-color: #f0f2f5;
+                margin: 0;
+                text-align: center;
+            }
+            .container {
+                background-color: white;
+                padding: 30px;
+                border-radius: 10px;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                width: 90%;
+                max-width: 500px;
+            }
+            input {
+                width: 100%;
+                padding: 10px;
+                margin-bottom: 15px;
+                border: 1.5px solid #ddd;
+                border-radius: 5px;
+                font-size: 16px;
+            }
+            button {
+                background-color: #4CAF50;
+                color: white;
+                border: none;
+                padding: 10px 20px;
+                border-radius: 5px;
+                cursor: pointer;
+                font-size: 16px;
+                transition: background-color 0.3s;
+            }
+            button:hover {
+                background-color: #45a049;
+            }
+            #result {
+                margin-top: 20px;
+                font-size: 18px;
+                line-height: 1.6;
+                color: #333;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>夸夸我 🌟</h1>
+            <input type="text" id="taskInput" placeholder="输入你的任务或想被夸的内容">
+            <button onclick="generateCompliment()">夸夸我！</button>
+            <div id="result"></div>
+        </div>
+
+        <script>
+            const compliments = [
+                "哇！你真的太棒了！🌈 这个任务完成得太漂亮了！",
+                "我的天，你简直是天才！👏 这么快就搞定了？",
+                "你的努力真的令人惊叹！💖 继续保持这股干劲！",
+                "不得不说，你真的很有潜力！🚀 未来可期！",
+                "看看你，简直是效率的化身！⚡ 太牛了！",
+                "你的执行力简直是满分！🏆 值得表扬！",
+                "能这么认真对待每一件事，你真的很了不起！🌟",
+                "即使困难，你也能坚持下来，这才是真正的强大！💪",
+                "你的创造力和想象力简直无限！🌈 继续发光！",
+                "每一个小进步都值得被庆祝，你做得很棒！🎉"
+            ];
+
+            function generateCompliment() {
+                const taskInput = document.getElementById('taskInput');
+                const resultDiv = document.getElementById('result');
+                
+                if (taskInput.value.trim() === '') {
+                    resultDiv.textContent = '请先输入你的任务哦！🤔';
+                    return;
+                }
+
+                const randomCompliment = compliments[Math.floor(Math.random() * compliments.length)];
+                resultDiv.textContent = `关于"${taskInput.value}"，${randomCompliment}`;
+            }
+        </script>
+    </body>
+</html>
