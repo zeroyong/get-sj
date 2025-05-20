@@ -2,7 +2,7 @@
   @Author: xhg
   @Date:   2025-05-20 19:30:50
   @Last Modified by:   xhg
-  @Last Modified time: 2025-05-20 20:58:11
+  @Last Modified time: 2025-05-20 21:30:54
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -63,6 +63,7 @@
         .tag-input-container input {
             position: relative;
             z-index: 1;
+            caret-color: #495057; /* 保持光标颜色 */
         }
         .tag-badge {
             display: inline-flex;
@@ -166,6 +167,64 @@
             white-space: pre-wrap;
             word-break: break-word;
         }
+        .tag-filter-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .tag-filter-badge {
+            display: inline-flex;
+            align-items: center;
+            border-radius: 16px;
+            padding: 3px 10px;
+            margin-right: 5px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .tag-filter-close {
+            margin-left: 5px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+        .tag-filter-close:hover {
+            opacity: 1;
+        }
+        .settings-btn {
+            background-color: rgba(40, 167, 69, 0.1);  /* 柔和的绿色背景 */
+            color: #28a745;  /* 绿色图标 */
+            border: 1px solid rgba(40, 167, 69, 0.3);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 6px rgba(40, 167, 69, 0.2);
+        }
+        .settings-btn:hover {
+            background-color: rgba(40, 167, 69, 0.2);  /* 悬停时更明显 */
+            color: #218838;  /* 更深的绿色 */
+            transform: rotate(180deg);  /* 移除 scale(1.1) */
+            box-shadow: 0 5px 10px rgba(40, 167, 69, 0.3);
+            border-color: rgba(40, 167, 69, 0.4);
+        }
+        .settings-btn i {
+            font-size: 1.3rem;  /* 略微增大图标 */
+            font-weight: bold;  /* 加粗图标 */
+        }
+        .import-export-modal .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .import-export-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
     </style>
 </head>
 <body>
@@ -255,6 +314,29 @@
                 </div>
             </div>
         </div>
+
+        <!-- 导入导出模态框 -->
+        <div class="modal fade" id="importExportModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content import-export-modal">
+                    <div class="modal-header bg-secondary text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-gear me-2"></i>数据管理
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <button id="exportDataBtn" class="btn btn-outline-primary import-export-btn">
+                            <i class="bi bi-download"></i>导出数据
+                        </button>
+                        <button id="importDataBtn" class="btn btn-outline-success import-export-btn">
+                            <i class="bi bi-upload"></i>导入数据
+                        </button>
+                        <input type="file" id="importFileInput" accept=".json" style="display:none;">
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Toast Container -->
@@ -266,6 +348,37 @@
             </div>
             <div class="toast-body bg-success text-white">
                 错误反思记录成功！
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Container for Import/Export -->
+    <div class="toast-container position-fixed top-0 end-0 p-3">
+        <div id="importSuccessToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-success text-white">
+                <strong class="me-auto"><i class="bi bi-check-circle me-2"></i>导入成功</strong>
+                <small>刚刚</small>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body bg-success text-white">
+                <p class="mb-0">
+                    <strong>已成功导入记录</strong>
+                    <span id="importedRecordsCount"></span>
+                </p>
+                <small class="d-block mt-2">数据已合并到现有记录中</small>
+            </div>
+        </div>
+        <div id="importErrorToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-danger text-white">
+                <strong class="me-auto"><i class="bi bi-exclamation-triangle me-2"></i>导入失败</strong>
+                <small>刚刚</small>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body bg-danger text-white">
+                <p class="mb-0">
+                    <strong>无法导入文件</strong>
+                </p>
+                <small class="d-block mt-2">请确保选择的是有效的错误反思记录 JSON 文件</small>
             </div>
         </div>
     </div>
@@ -523,12 +636,19 @@
                     // 更新历史记录标题
                     const historyHeader = document.querySelector('.card-header.bg-secondary');
                     if (historyHeader) {
+                        const filterTagHtml = filterTag ? `
+                            <span class="tag-filter-badge" style="background-color: #e9ecef; color: #495057;">
+                                ${filterTag}
+                                <span class="tag-filter-close" onclick="clearTagFilter()">×</span>
+                            </span>
+                        ` : '';
+
                         historyHeader.innerHTML = `
-                            <h4 class="mb-0">
-                                历史记录 
+                            <div class="d-flex align-items-center">
+                                <h4 class="mb-0 me-2">历史记录</h4>
                                 <span class="record-count">${sortedRecords.length}</span>
-                                ${filterTag ? `<span class="ms-2 text-white-50">筛选标签: ${filterTag}</span>` : ''}
-                            </h4>
+                                ${filterTag ? filterTagHtml : ''}
+                            </div>
                             <button id="clearHistoryBtn" class="btn btn-sm" title="清空记录">
                                 <i class="bi bi-trash"></i>
                             </button>
@@ -645,7 +765,13 @@
                 renderHistoryList(tag);
             }
 
+            // 清除标签筛选
+            function clearTagFilter() {
+                renderHistoryList();
+            }
+
             window.filterByTag = filterByTag;
+            window.clearTagFilter = clearTagFilter;
 
             // 确认删除按钮事件
             confirmDeleteBtn.addEventListener('click', function() {
@@ -710,6 +836,104 @@
 
             // 初始渲染历史记录
             renderHistoryList();
+
+            // 导入导出功能
+            const importExportModal = new bootstrap.Modal(document.getElementById('importExportModal'));
+            const importFileInput = document.getElementById('importFileInput');
+            const exportDataBtn = document.getElementById('exportDataBtn');
+            const importDataBtn = document.getElementById('importDataBtn');
+            const importSuccessToast = new bootstrap.Toast(document.getElementById('importSuccessToast'));
+            const importErrorToast = new bootstrap.Toast(document.getElementById('importErrorToast'));
+
+            // 添加设置按钮到历史记录标题
+            const historyHeader = document.querySelector('.card-header.bg-secondary');
+            if (historyHeader) {
+                const settingsBtn = document.createElement('button');
+                settingsBtn.classList.add('btn', 'settings-btn');
+                settingsBtn.innerHTML = '<i class="bi bi-gear"></i>';
+                settingsBtn.onclick = () => importExportModal.show();
+                historyHeader.appendChild(settingsBtn);
+            }
+
+            // 导出数据
+            exportDataBtn.addEventListener('click', function() {
+                const records = localStorage.getItem('errorReflections');
+                if (!records) {
+                    alert('没有可导出的数据');
+                    return;
+                }
+
+                const blob = new Blob([records], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `error_reflections_${new Date().toISOString().slice(0,10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            });
+
+            // 导入数据
+            importDataBtn.addEventListener('click', function() {
+                importFileInput.click();
+            });
+
+            importFileInput.addEventListener('change', function(event) {
+                const file = event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const importedData = JSON.parse(e.target.result);
+                        
+                        // 更灵活的数据格式验证
+                        const isValidData = Array.isArray(importedData) && importedData.every(record => {
+                            // 检查必要字段，但允许某些字段为空
+                            return (
+                                record.title && 
+                                typeof record.title === 'string' &&
+                                record.createdAt
+                            );
+                        });
+
+                        if (!isValidData) {
+                            console.error('Invalid data format', importedData);
+                            importErrorToast.show();
+                            return;
+                        }
+
+                        // 为缺失的字段提供默认值
+                        const sanitizedData = importedData.map(record => ({
+                            title: record.title,
+                            scene: record.scene || '',
+                            rootCause: record.rootCause || '',
+                            strategy: record.strategy || '',
+                            tags: Array.isArray(record.tags) ? record.tags : [],
+                            createdAt: record.createdAt || new Date().toISOString(),
+                            id: record.id || Date.now() + Math.random().toString(36).substr(2, 9)
+                        }));
+
+                        // 合并现有数据和导入数据
+                        const existingRecords = JSON.parse(localStorage.getItem('errorReflections') || '[]');
+                        const mergedRecords = [...existingRecords, ...sanitizedData];
+                        
+                        localStorage.setItem('errorReflections', JSON.stringify(mergedRecords));
+                        
+                        // 更新导入记录数量的提示
+                        const importedRecordsCount = document.getElementById('importedRecordsCount');
+                        if (importedRecordsCount) {
+                            importedRecordsCount.textContent = `（共 ${sanitizedData.length} 条）`;
+                        }
+
+                        renderHistoryList();
+                        importSuccessToast.show();
+                    } catch (error) {
+                        console.error('Import error:', error);
+                        importErrorToast.show();
+                    }
+                };
+                reader.readAsText(file);
+            });
         });
     </script>
 </body>
