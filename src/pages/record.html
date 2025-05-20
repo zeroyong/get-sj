@@ -2,7 +2,7 @@
   @Author: xhg
   @Date:   2025-05-20 19:30:50
   @Last Modified by:   xhg
-  @Last Modified time: 2025-05-20 19:44:41
+  @Last Modified time: 2025-05-20 19:49:55
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -109,6 +109,37 @@
                 <div id="historyList"></div>
             </div>
         </div>
+
+        <!-- 删除确认模态框 -->
+        <div class="modal fade" id="deleteConfirmModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header bg-danger text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-exclamation-triangle me-2"></i>删除确认
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            <strong>警告：</strong>你确定要删除这条错误反思记录吗？
+                        </p>
+                        <div class="alert alert-warning">
+                            <i class="bi bi-info-circle me-2"></i>
+                            删除后，此记录将<strong>无法恢复</strong>。
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-circle me-2"></i>取消
+                        </button>
+                        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">
+                            <i class="bi bi-trash me-2"></i>确认删除
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Toast Container -->
@@ -153,6 +184,10 @@
             const historyList = document.getElementById('historyList');
             const successToast = new bootstrap.Toast(document.getElementById('successToast'));
             const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+            const deleteConfirmModal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+            const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+
+            let currentRecordToDelete = null;
 
             // 防止XSS的安全转义函数
             function escapeHtml(unsafe) {
@@ -214,8 +249,8 @@
                     document.querySelectorAll('.delete-record').forEach(btn => {
                         btn.addEventListener('click', function() {
                             const cardToDelete = this.closest('.history-card');
-                            const recordId = cardToDelete.dataset.id;
-                            deleteRecord(recordId);
+                            currentRecordToDelete = cardToDelete.dataset.id;
+                            deleteConfirmModal.show();
                         });
                     });
 
@@ -224,6 +259,15 @@
                     historyList.innerHTML = '<p class="text-danger text-center">加载记录出错</p>';
                 }
             }
+
+            // 确认删除按钮事件
+            confirmDeleteBtn.addEventListener('click', function() {
+                if (currentRecordToDelete) {
+                    deleteRecord(currentRecordToDelete);
+                    deleteConfirmModal.hide();
+                    currentRecordToDelete = null;
+                }
+            });
 
             // 删除记录函数
             function deleteRecord(id) {
@@ -235,9 +279,17 @@
 
             // 清空所有记录
             clearHistoryBtn.addEventListener('click', function() {
-                if(confirm('确定要清空所有错误反思记录吗？')) {
+                currentRecordToDelete = 'all';
+                deleteConfirmModal.show();
+            });
+
+            // 确认清空按钮事件
+            confirmDeleteBtn.addEventListener('click', function() {
+                if (currentRecordToDelete === 'all') {
                     localStorage.removeItem('errorReflections');
                     renderHistoryList();
+                    deleteConfirmModal.hide();
+                    currentRecordToDelete = null;
                 }
             });
 
