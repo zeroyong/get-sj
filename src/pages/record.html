@@ -2,7 +2,7 @@
   @Author: xhg
   @Date:   2025-05-20 19:30:50
   @Last Modified by:   xhg
-  @Last Modified time: 2025-05-20 21:30:54
+  @Last Modified time: 2025-05-20 21:53:46
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -225,6 +225,39 @@
             justify-content: center;
             gap: 10px;
         }
+        .history-card.review-highlight {
+            animation: pulse 1s;
+            background-color: rgba(40, 167, 69, 0.1);
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); }
+        }
+        .review-progress-container {
+            height: 8px;  /* 稍微增加高度 */
+            background-color: #e9ecef;
+            margin-top: 10px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .review-progress-bar {
+            height: 100%;
+            background-color: #28a745;
+            width: 0;
+            transition: width 1s linear;  /* 更平滑的进度条 */
+        }
+        .review-feedback {
+            color: #28a745;
+            font-weight: bold;
+            margin-top: 10px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            white-space: nowrap;  /* 保持单行 */
+            overflow: hidden;     /* 隐藏溢出 */
+            text-overflow: ellipsis; /* 超出部分显示省略号 */
+        }
     </style>
 </head>
 <body>
@@ -333,6 +366,30 @@
                             <i class="bi bi-upload"></i>导入数据
                         </button>
                         <input type="file" id="importFileInput" accept=".json" style="display:none;">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 复习提醒模态框 -->
+        <div class="modal fade" id="reviewModal" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content">
+                    <div class="modal-header bg-primary text-white">
+                        <h5 class="modal-title">
+                            <i class="bi bi-clock-history me-2"></i>错误反思记录复习
+                        </h5>
+                    </div>
+                    <div class="modal-body">
+                        <p class="lead mb-4">以下是需要复习的错误反思记录：</p>
+                        <div class="list-group" id="reviewList">
+                            <!-- 动态生成的复习列表 -->
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            <i class="bi bi-x-circle me-2"></i>稍后再说
+                        </button>
                     </div>
                 </div>
             </div>
@@ -677,6 +734,12 @@
                             `;
                         }).join('');
 
+                        const reviewProgress = record.reviewCount ? 
+                            `<div class="review-progress">
+                                复习进度：${record.reviewCount}/3 
+                                ${record.fullyReviewed ? '✅' : ''}
+                            </div>` : '';
+
                         return `
                             <div class="card history-card shadow-sm" data-id="${record.id}">
                                 <div class="card-body history-card-toggle">
@@ -684,6 +747,7 @@
                                         <div class="flex-grow-1">
                                             <h5 class="card-title error-title mb-2">
                                                 ${record.title.slice(0, 20)}${record.title.length > 20 ? '...' : ''}
+                                                ${record.reviewedAt ? '<span class="badge bg-success ms-2">已复习</span>' : '<span class="badge bg-warning ms-2">待复习</span>'}
                                             </h5>
                                             <p class="card-text error-time small mb-2">
                                                 <i class="bi bi-clock me-1"></i>${formatTimeAgo(record.createdAt)}
@@ -711,8 +775,17 @@
                                             <div class="detail-label">应对策略</div>
                                             <div class="detail-content">${record.strategy || '未制定'}</div>
                                         </div>
+                                        ${record.reviewedAt ? `
+                                        <div class="col-12">
+                                            <div class="detail-label">复习信息</div>
+                                            <div class="detail-content text-success">
+                                                已于 ${new Date(record.reviewedAt).toLocaleString()} 复习完成
+                                            </div>
+                                        </div>
+                                        ` : ''}
                                     </div>
                                 </div>
+                                ${reviewProgress}
                             </div>
                         `;
                     }).join('');
@@ -753,6 +826,9 @@
                             deleteConfirmModal.show();
                         });
                     });
+
+                    // 设置复习交互
+                    setupAdvancedReviewInteraction();
 
                 } catch (error) {
                     console.error('渲染历史记录时出错:', error);
@@ -933,6 +1009,234 @@
                     }
                 };
                 reader.readAsText(file);
+            });
+
+            // 复习提醒机制
+            const REVIEW_KEY = 'errorReflectionsReview';
+            const LAST_NOTIFICATION_KEY = 'lastReviewNotification';
+
+            // 检查是否需要复习的记录
+            function getRecordsToReview() {
+                const records = JSON.parse(localStorage.getItem('errorReflections') || '[]');
+                const threeDaysAgo = new Date();
+                threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
+
+                return records.filter(record => {
+                    const recordDate = new Date(record.createdAt);
+                    const isOldEnough = recordDate < threeDaysAgo;
+                    const isNotReviewed = !record.reviewedAt;
+                    return isOldEnough && isNotReviewed;
+                });
+            }
+
+            // 检查是否可以发送通知
+            function canSendNotification() {
+                const lastNotification = localStorage.getItem(LAST_NOTIFICATION_KEY);
+                if (!lastNotification) return true;
+
+                const oneHourAgo = new Date();
+                oneHourAgo.setHours(oneHourAgo.getHours() - 1);
+                return new Date(lastNotification) < oneHourAgo;
+            }
+
+            // 发送浏览器通知
+            function sendReviewNotification(recordsToReview) {
+                if (!("Notification" in window)) {
+                    console.warn("浏览器不支持桌面通知");
+                    return;
+                }
+
+                if (Notification.permission === "granted" && canSendNotification()) {
+                    const notification = new Notification("错误反思记录复习提醒", {
+                        body: `你有 ${recordsToReview.length} 条记录需要复习`,
+                        icon: 'path/to/icon.png' // 可选：添加应用图标
+                    });
+
+                    localStorage.setItem(LAST_NOTIFICATION_KEY, new Date().toISOString());
+
+                    notification.onclick = function() {
+                        window.focus();
+                        this.close();
+                    };
+                } else if (Notification.permission !== "denied") {
+                    Notification.requestPermission();
+                }
+            }
+
+            // 每日首次访问检测
+            function checkDailyReview() {
+                const recordsToReview = getRecordsToReview();
+                
+                if (recordsToReview.length > 0) {
+                    // 创建复习模态框
+                    const reviewModal = new bootstrap.Modal(document.getElementById('reviewModal'), {
+                        backdrop: 'static',
+                        keyboard: false
+                    });
+                    
+                    const reviewListEl = document.getElementById('reviewList');
+                    reviewListEl.innerHTML = recordsToReview.map(record => `
+                        <div class="list-group-item list-group-item-action" data-id="${record.id}">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h5 class="mb-1">${record.title}</h5>
+                                <small>${new Date(record.createdAt).toLocaleDateString()}</small>
+                            </div>
+                            <p class="mb-1">${record.scene || '无场景描述'}</p>
+                            <button class="btn btn-sm btn-outline-primary mark-reviewed mt-2">标记为已复习</button>
+                        </div>
+                    `).join('');
+
+                    // 发送浏览器通知
+                    sendReviewNotification(recordsToReview);
+
+                    // 显示模态框
+                    reviewModal.show();
+                }
+            }
+
+            // 标记记录为已复习
+            function markRecordAsReviewed(recordId) {
+                const records = JSON.parse(localStorage.getItem('errorReflections') || '[]');
+                const updatedRecords = records.map(record => {
+                    if (record.id === recordId) {
+                        // 初始化复习次数和状态
+                        record.reviewCount = (record.reviewCount || 0) + 1;
+                        
+                        // 如果复习3次，标记为完全复习
+                        if (record.reviewCount >= 3) {
+                            record.reviewedAt = new Date().toISOString();
+                            record.fullyReviewed = true;
+                        }
+                        
+                        return record;
+                    }
+                    return record;
+                });
+                localStorage.setItem('errorReflections', JSON.stringify(updatedRecords));
+                renderHistoryList();
+            }
+
+            // 添加高级复习机制
+            function setupAdvancedReviewInteraction() {
+                setupPreciseReviewInteraction();
+            }
+
+            function setupPreciseReviewInteraction() {
+                const historyCards = document.querySelectorAll('.history-card');
+                
+                historyCards.forEach(card => {
+                    const recordId = card.dataset.id;
+                    const progressContainer = document.createElement('div');
+                    progressContainer.className = 'review-progress-container';
+                    const progressBar = document.createElement('div');
+                    progressBar.className = 'review-progress-bar';
+                    progressContainer.appendChild(progressBar);
+                    
+                    const feedbackEl = document.createElement('div');
+                    feedbackEl.className = 'review-feedback';
+                    
+                    card.appendChild(progressContainer);
+                    card.appendChild(feedbackEl);
+                    
+                    let reviewTimer;
+                    let isReviewing = false;
+                    let hasCompletedReview = false;
+                    const REVIEW_DURATION = 60000; // 调整为60秒
+                    
+                    function startReview(reviewBadge) {
+                        // 只有点击"待复习"标记且未完成复习时才能开始
+                        if (isReviewing || hasCompletedReview) return;
+                        
+                        isReviewing = true;
+                        let progress = 0;
+                        progressBar.style.width = '0';
+                        
+                        reviewTimer = setInterval(() => {
+                            progress += 1.666; // 60秒内完成
+                            progressBar.style.width = `${Math.min(progress, 100)}%`;
+                            
+                            if (progress >= 100) {
+                                clearInterval(reviewTimer);
+                                completeReview(reviewBadge);
+                            }
+                        }, 1000); // 每秒更新
+                    }
+                    
+                    function stopReview() {
+                        clearInterval(reviewTimer);
+                        progressBar.style.width = '0';
+                        isReviewing = false;
+                    }
+                    
+                    function completeReview(reviewBadge) {
+                        markRecordAsReviewed(recordId);
+                        
+                        // 更新复习标记
+                        reviewBadge.classList.remove('bg-warning');
+                        reviewBadge.classList.add('bg-success');
+                        reviewBadge.textContent = '已复习';
+                        
+                        // 显示正面反馈
+                        const reviewCount = parseInt(card.getAttribute('data-review-count') || '0') + 1;
+                        card.setAttribute('data-review-count', reviewCount);
+                        
+                        feedbackEl.textContent = `已于 ${new Date().toLocaleTimeString()} 复习完成`;
+                        feedbackEl.style.opacity = '1';
+                        
+                        setTimeout(() => {
+                            feedbackEl.style.opacity = '0';
+                        }, 3000);
+                        
+                        isReviewing = false;
+                        hasCompletedReview = true;
+                    }
+                    
+                    card.addEventListener('click', function(e) {
+                        // 定位到待复习标记
+                        const reviewBadge = card.querySelector('.badge.bg-warning');
+                        
+                        // 避免在点击详情或删除按钮时触发
+                        if (
+                            !reviewBadge || 
+                            e.target.closest('.history-card-details') || 
+                            e.target.closest('.delete-record')
+                        ) return;
+                        
+                        startReview(reviewBadge);
+                    });
+                    
+                    // 鼠标移开时重置复习状态
+                    card.addEventListener('mouseleave', function() {
+                        stopReview();
+                        hasCompletedReview = false;
+                    });
+                });
+            }
+
+            // 在页面加载时检查复习
+            document.addEventListener('DOMContentLoaded', function() {
+                // 请求通知权限
+                if ("Notification" in window) {
+                    Notification.requestPermission();
+                }
+
+                // 检查每日复习
+                checkDailyReview();
+
+                // 复习模态框中的标记已复习事件
+                document.getElementById('reviewModal').addEventListener('click', function(e) {
+                    if (e.target.classList.contains('mark-reviewed')) {
+                        const recordId = e.target.closest('[data-id]').dataset.id;
+                        markRecordAsReviewed(recordId);
+                        e.target.closest('.list-group-item').remove();
+
+                        // 如果没有更多记录需要复习，关闭模态框
+                        const remainingItems = document.querySelectorAll('#reviewList .list-group-item');
+                        if (remainingItems.length === 0) {
+                            bootstrap.Modal.getInstance(this).hide();
+                        }
+                    }
+                });
             });
         });
     </script>
