@@ -1,0 +1,328 @@
+<!-- 
+  @Author: xhg
+  @Date:   2025-06-08 14:04:02
+  @Last Modified by:   xhg
+  @Last Modified time: 2025-06-08 14:27:12
+-->
+<!DOCTYPE html>
+<html lang="zh">
+    <head>
+        <meta charset="UTF-8">
+        <title>音乐播放器</title>
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                font-family: "Microsoft YaHei", sans-serif;
+                background: #f5f5f5;
+            }
+            .container {
+                display: flex;
+                min-height: 100vh;
+            }
+            /* 侧边栏样式 */
+            .sidebar {
+                width: 250px;
+                background: #ffffff;
+                padding: 20px;
+                border-right: 1px solid #eee;
+            }
+            .logo {
+                font-size: 24px;
+                color: #333;
+                margin-bottom: 30px;
+            }
+            .nav-item {
+                padding: 12px 0;
+                color: #666;
+                cursor: pointer;
+                transition: color 0.3s;
+            }
+            .nav-item:hover {
+                color: #1db954;
+            }
+            /* 主内容区样式 */
+            .main-content {
+                flex: 1;
+                padding: 20px;
+            }
+            .header {
+                margin-bottom: 30px;
+            }
+            .music-list {
+                display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+                gap: 20px;
+            }
+            .music-card {
+                background: #fff;
+                border-radius: 8px;
+                overflow: hidden;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            }
+            .music-card img {
+                width: 100%;
+                height: 200px;
+                object-fit: cover;
+            }
+            .music-info {
+                padding: 15px;
+            }
+            .music-title {
+                font-size: 16px;
+                color: #333;
+                margin-bottom: 5px;
+            }
+            .music-artist {
+                font-size: 14px;
+                color: #666;
+            }
+            /* 播放器控制栏 */
+            .player-controls {
+                position: fixed;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                height: 80px;
+                background: #fff;
+                border-top: 1px solid #eee;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                padding: 0 20px;
+            }
+            .control-buttons {
+                display: flex;
+                gap: 20px;
+                align-items: center;
+            }
+            .control-button {
+                width: 40px;
+                height: 40px;
+                border-radius: 50%;
+                border: none;
+                background: #1db954;
+                color: white;
+                cursor: pointer;
+            }
+            .progress-bar {
+                flex: 1;
+                height: 4px;
+                background: #eee;
+                margin: 0 20px;
+                cursor: pointer;
+            }
+            /* 新增样式 */
+            .playing {
+                box-shadow: 0 0 0 2px #1db954;
+            }
+            .progress {
+                height: 100%;
+                width: 0%;
+                background: #1db954;
+                border-radius: 2px;
+            }
+            .time-display {
+                margin-left: 20px;
+                font-size: 14px;
+                color: #666;
+                min-width: 100px;
+                text-align: center;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <!-- 侧边栏 -->
+            <div class="sidebar">
+                <div class="logo">SPlayer</div>
+                <div class="nav-item">为你推荐</div>
+                <div class="nav-item">发现音乐</div>
+                <div class="nav-item">私人漫游</div>
+                <div class="nav-item">播客电台</div>
+                <div class="nav-item">我喜欢的音乐</div>
+                <div class="nav-item">最近播放</div>
+            </div>
+
+            <!-- 主内容区 -->
+            <div class="main-content">
+                <div class="header">
+                    <h1>中午好</h1>
+                    <p>由此开启好心情~</p>
+                </div>
+
+                <div class="music-list">
+                    <!-- 音乐卡片示例 -->
+                    <div class="music-card">
+                        <img src="https://via.placeholder.com/200" alt="音乐封面">
+                        <div class="music-info">
+                            <div class="music-title">你能感受到我的心吗</div>
+                            <div class="music-artist">王南文</div>
+                        </div>
+                    </div>
+                    <!-- 可以添加更多音乐卡片 -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 播放器控制栏 -->
+        <div class="player-controls">
+            <div class="control-buttons">
+                <button class="control-button" id="prev-btn">⏮</button>
+                <button class="control-button" id="play-btn">▶</button>
+                <button class="control-button" id="next-btn">⏭</button>
+            </div>
+            <div class="progress-bar" id="progress-bar">
+                <div class="progress" id="progress"></div>
+            </div>
+            <div class="time-display">
+                <span id="current-time">0:00</span> / 
+                <span id="total-time">0:00</span>
+            </div>
+        </div>
+
+        <!-- 添加播放器功能脚本 -->
+        <script>
+            // 音乐数据
+            const musicList = [
+                { 
+                    title: "你能感受到我的心吗", 
+                    artist: "王南文",
+                    duration: 180 // 秒
+                },
+                { 
+                    title: "夏日微风", 
+                    artist: "林晓",
+                    duration: 220
+                },
+                { 
+                    title: "星空之下", 
+                    artist: "陈默",
+                    duration: 195
+                }
+            ];
+
+            // DOM 元素
+            const playBtn = document.getElementById('play-btn');
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            const progressBar = document.getElementById('progress-bar');
+            const progress = document.getElementById('progress');
+            const currentTimeEl = document.getElementById('current-time');
+            const totalTimeEl = document.getElementById('total-time');
+            const musicCards = document.querySelectorAll('.music-card');
+            
+            // 播放器状态
+            let currentMusicIndex = 0;
+            let isPlaying = false;
+            let progressInterval;
+            
+            // 初始化播放器
+            function initPlayer() {
+                updatePlayerUI();
+                musicCards.forEach((card, index) => {
+                    card.addEventListener('click', () => playMusic(index));
+                });
+                
+                // 按钮事件监听
+                playBtn.addEventListener('click', togglePlay);
+                prevBtn.addEventListener('click', playPrev);
+                nextBtn.addEventListener('click', playNext);
+                
+                // 进度条点击事件
+                progressBar.addEventListener('click', setProgress);
+            }
+            
+            // 播放/暂停切换
+            function togglePlay() {
+                isPlaying = !isPlaying;
+                updatePlayButton();
+                
+                if (isPlaying) {
+                    startProgress();
+                } else {
+                    clearInterval(progressInterval);
+                }
+            }
+            
+            // 更新播放按钮状态
+            function updatePlayButton() {
+                playBtn.textContent = isPlaying ? '⏸' : '▶';
+            }
+            
+            // 播放指定音乐
+            function playMusic(index) {
+                currentMusicIndex = index;
+                isPlaying = true;
+                updatePlayButton();
+                updatePlayerUI();
+                startProgress();
+                
+                // 高亮当前播放卡片
+                musicCards.forEach(card => card.classList.remove('playing'));
+                musicCards[index].classList.add('playing');
+            }
+            
+            // 播放上一首
+            function playPrev() {
+                currentMusicIndex = (currentMusicIndex - 1 + musicList.length) % musicList.length;
+                playMusic(currentMusicIndex);
+            }
+            
+            // 播放下一首
+            function playNext() {
+                currentMusicIndex = (currentMusicIndex + 1) % musicList.length;
+                playMusic(currentMusicIndex);
+            }
+            
+            // 开始进度更新
+            function startProgress() {
+                clearInterval(progressInterval);
+                let currentTime = 0;
+                const duration = musicList[currentMusicIndex].duration;
+                
+                progressInterval = setInterval(() => {
+                    currentTime++;
+                    const progressPercent = (currentTime / duration) * 100;
+                    progress.style.width = `${progressPercent}%`;
+                    currentTimeEl.textContent = formatTime(currentTime);
+                    
+                    if (currentTime >= duration) {
+                        playNext();
+                    }
+                }, 1000);
+            }
+            
+            // 设置进度
+            function setProgress(e) {
+                const width = this.clientWidth;
+                const clickX = e.offsetX;
+                const duration = musicList[currentMusicIndex].duration;
+                const newTime = (clickX / width) * duration;
+                
+                // 实际项目中这里会设置音频当前时间
+                progress.style.width = `${(clickX / width) * 100}%`;
+                currentTimeEl.textContent = formatTime(newTime);
+            }
+            
+            // 更新播放器UI
+            function updatePlayerUI() {
+                const music = musicList[currentMusicIndex];
+                totalTimeEl.textContent = formatTime(music.duration);
+            }
+            
+            // 格式化时间 (秒 => mm:ss)
+            function formatTime(seconds) {
+                const min = Math.floor(seconds / 60);
+                const sec = Math.floor(seconds % 60);
+                return `${min}:${sec < 10 ? '0' : ''}${sec}`;
+            }
+            
+            // 初始化播放器
+            window.addEventListener('DOMContentLoaded', initPlayer);
+        </script>
+    </body>
+</html>

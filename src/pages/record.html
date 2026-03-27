@@ -2,7 +2,7 @@
   @Author: xhg
   @Date:   2025-05-20 19:30:50
   @Last Modified by:   xhg
-  @Last Modified time: 2025-05-20 21:53:46
+  @Last Modified time: 2025-05-21 20:49:44
 -->
 <!DOCTYPE html>
 <html lang="zh-CN">
@@ -257,6 +257,39 @@
             white-space: nowrap;  /* 保持单行 */
             overflow: hidden;     /* 隐藏溢出 */
             text-overflow: ellipsis; /* 超出部分显示省略号 */
+        }
+        .feedback-timeline .timeline {
+            position: relative;
+            padding-left: 20px;
+            border-left: 2px solid #28a745;
+        }
+        .feedback-timeline .timeline-item {
+            position: relative;
+            margin-bottom: 15px;
+            padding-left: 20px;
+        }
+        .feedback-timeline .timeline-marker {
+            position: absolute;
+            left: -25px;
+            top: 0;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: #28a745;
+        }
+        .feedback-timeline .timeline-content {
+            background-color: #f8f9fa;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        .add-feedback-btn {
+            margin-top: 10px;
+        }
+        .feedback-stats {
+            background-color: #e9ecef;
+            border-radius: 5px;
+            padding: 10px;
+            margin-top: 10px;
         }
     </style>
 </head>
@@ -725,6 +758,10 @@
                     }
 
                     historyList.innerHTML = sortedRecords.map((record, index) => {
+                        // 确保每个记录都有唯一的 ID
+                        const recordId = record.id || `record_${Date.now()}_${index}`;
+                        record.id = recordId;  // 确保记录有 ID
+
                         const tagHtml = record.tags.map(tag => {
                             const { bg, text } = generateTagColor(tag);
                             return `
@@ -741,7 +778,7 @@
                             </div>` : '';
 
                         return `
-                            <div class="card history-card shadow-sm" data-id="${record.id}">
+                            <div class="card history-card shadow-sm" data-id="${recordId}">
                                 <div class="card-body history-card-toggle">
                                     <div class="d-flex justify-content-between align-items-start">
                                         <div class="flex-grow-1">
@@ -789,6 +826,9 @@
                             </div>
                         `;
                     }).join('');
+
+                    // 保存更新后的记录
+                    localStorage.setItem('errorReflections', JSON.stringify(sortedRecords));
 
                     // 添加卡片展开/收起事件
                     document.querySelectorAll('.history-card-toggle').forEach((toggle, index) => {
@@ -1238,6 +1278,317 @@
                     }
                 });
             });
+
+            // 反馈对象数据结构
+            const FeedbackSchema = {
+                id: String,           // 唯一标识符
+                recordId: String,     // 关联的错误记录ID
+                action: String,       // 采取的行动
+                result: String,       // 实际效果（显著改善/略有改善/无变化/恶化）
+                feeling: Array,       // 感受标签（多选）
+                date: Date            // 反馈日期
+            };
+
+            // 扩展错误记录对象，添加反馈数组
+            function extendRecordWithFeedbacks(record) {
+                record.feedbacks = record.feedbacks || [];
+                return record;
+            }
+
+            // 添加反馈的函数
+            function addFeedback(recordId, feedbackData) {
+                console.log('开始添加反馈，记录ID:', recordId);
+                console.log('反馈数据:', feedbackData);
+
+                const records = JSON.parse(localStorage.getItem('errorReflections') || '[]');
+                console.log('当前所有记录:', records);
+
+                const recordIndex = records.findIndex(r => r.id === recordId);
+                console.log('找到的记录索引:', recordIndex);
+                
+                if (recordIndex !== -1) {
+                    records[recordIndex] = extendRecordWithFeedbacks(records[recordIndex]);
+                    
+                    const newFeedback = {
+                        id: `feedback_${Date.now()}`,
+                        recordId: recordId,
+                        action: feedbackData.action,
+                        result: feedbackData.result,
+                        feeling: feedbackData.feeling,
+                        date: new Date().toISOString()
+                    };
+                    
+                    console.log('新反馈对象:', newFeedback);
+                    
+                    records[recordIndex].feedbacks = records[recordIndex].feedbacks || [];
+                    records[recordIndex].feedbacks.push(newFeedback);
+                    
+                    try {
+                        localStorage.setItem('errorReflections', JSON.stringify(records));
+                        console.log('成功保存记录到localStorage');
+                        return newFeedback;
+                    } catch (error) {
+                        console.error('保存到localStorage失败:', error);
+                        return null;
+                    }
+                } else {
+                    console.warn('未找到对应的记录，recordId:', recordId);
+                    return null;
+                }
+            }
+
+            // 计算记录的成功率
+            function calculateSuccessRate(record) {
+                if (!record.feedbacks || record.feedbacks.length === 0) return 0;
+                
+                const successfulFeedbacks = record.feedbacks.filter(
+                    feedback => ['显著改善', '略有改善'].includes(feedback.result)
+                );
+                
+                return (successfulFeedbacks.length / record.feedbacks.length) * 100;
+            }
+
+            // 提取高频感受词
+            function extractFrequentFeelings(record) {
+                if (!record.feedbacks) return [];
+                
+                const allFeelings = record.feedbacks.flatMap(f => f.feeling);
+                const feelingFrequency = {};
+                
+                allFeelings.forEach(feeling => {
+                    feelingFrequency[feeling] = (feelingFrequency[feeling] || 0) + 1;
+                });
+                
+                return Object.entries(feelingFrequency)
+                    .sort((a, b) => b[1] - a[1])
+                    .slice(0, 3)
+                    .map(entry => entry[0]);
+            }
+
+            // 渲染反馈时间线
+            function renderFeedbackTimeline(record) {
+                if (!record.feedbacks || record.feedbacks.length === 0) {
+                    return `<div class="text-center text-muted">暂无反馈</div>`;
+                }
+                
+                const sortedFeedbacks = record.feedbacks.sort((a, b) => new Date(b.date) - new Date(a.date));
+                
+                return sortedFeedbacks.map(feedback => `
+                    <div class="timeline-item">
+                        <div class="timeline-marker"></div>
+                        <div class="timeline-content">
+                            <h6>${new Date(feedback.date).toLocaleString()}</h6>
+                            <p><strong>行动：</strong>${feedback.action}</p>
+                            <p><strong>效果：</strong>${feedback.result}</p>
+                            <p><strong>感受：</strong>${feedback.feeling.join('，')}</p>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // 添加反馈模态框的 HTML
+            const feedbackModalHtml = `
+            <div class="modal fade" id="addFeedbackModal" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title">添加反馈</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <form id="feedbackForm">
+                                <div class="mb-3">
+                                    <label class="form-label">行动</label>
+                                    <textarea class="form-control" id="feedbackAction" rows="3" maxlength="100" required></textarea>
+                                    <small class="form-text text-muted d-flex justify-content-between">
+                                        <span>描述你采取的具体行动</span>
+                                        <span id="actionCharCount">0/100</span>
+                                    </small>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">效果</label>
+                                    <select class="form-select" id="feedbackResult" required>
+                                        <option value="">选择效果</option>
+                                        <option value="恶化">恶化</option>
+                                        <option value="无变化">无变化</option>
+                                        <option value="略有改善">略有改善</option>
+                                        <option value="显著改善">显著改善</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">感受</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="自信" id="feelingConfident">
+                                        <label class="form-check-label" for="feelingConfident">自信</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="焦虑" id="feelingAnxious">
+                                        <label class="form-check-label" for="feelingAnxious">焦虑</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="满足" id="feelingSatisfied">
+                                        <label class="form-check-label" for="feelingSatisfied">满足</label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" value="挫败" id="feelingDefeated">
+                                        <label class="form-check-label" for="feelingDefeated">挫败</label>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary">提交反馈</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            `;
+
+            // 在页面加载时添加模态框
+            document.body.insertAdjacentHTML('beforeend', feedbackModalHtml);
+
+            // 添加实时字数统计
+            const actionTextarea = document.getElementById('feedbackAction');
+            const charCountSpan = document.getElementById('actionCharCount');
+
+            actionTextarea.addEventListener('input', function() {
+                const currentLength = this.value.length;
+                const maxLength = 100;
+                
+                charCountSpan.textContent = `${currentLength}/${maxLength}`;
+                
+                // 根据字数变化调整样式
+                if (currentLength > maxLength * 0.8) {
+                    charCountSpan.classList.add('text-danger');
+                } else {
+                    charCountSpan.classList.remove('text-danger');
+                }
+            });
+
+            // 修改反馈模态框和提交逻辑
+            const feedbackModal = new bootstrap.Modal(document.getElementById('addFeedbackModal'));
+            const feedbackForm = document.getElementById('feedbackForm');
+            let currentRecordId = null;
+
+            console.log('初始化反馈模态框和表单');
+
+            // 打开反馈模态框的函数
+            window.openFeedbackModal = function(recordId) {
+                console.log('打开反馈模态框，传入的记录ID:', recordId);
+                
+                // 额外的安全检查
+                if (!recordId) {
+                    console.error('尝试打开反馈模态框时，记录ID为空');
+                    alert('无法添加反馈：未找到记录ID');
+                    return;
+                }
+                
+                currentRecordId = recordId;
+                feedbackModal.show();
+            };
+
+            // 提交反馈
+            feedbackForm.addEventListener('submit', function(e) {
+                console.log('触发表单提交事件');
+                e.preventDefault();
+                
+                const action = document.getElementById('feedbackAction').value.trim();
+                const result = document.getElementById('feedbackResult').value;
+                const feelings = Array.from(
+                    document.querySelectorAll('input[type="checkbox"]:checked')
+                ).map(el => el.value);
+                
+                console.log('表单数据:', { action, result, feelings });
+                console.log('当前记录ID:', currentRecordId);
+
+                if (!action || !result) {
+                    console.warn('行动或效果为空');
+                    alert('请填写行动和效果');
+                    return;
+                }
+                
+                const feedback = addFeedback(currentRecordId, { 
+                    action, 
+                    result, 
+                    feeling: feelings 
+                });
+                
+                console.log('添加反馈结果:', feedback);
+
+                if (feedback) {
+                    console.log('成功添加反馈');
+                    // 刷新历史记录和时间线
+                    renderHistoryList();
+                    feedbackModal.hide();
+                    feedbackForm.reset();
+                    
+                    // 取消所有复选框的选中状态
+                    document.querySelectorAll('input[type="checkbox"]:checked').forEach(
+                        checkbox => checkbox.checked = false
+                    );
+                } else {
+                    console.error('添加反馈失败');
+                    alert('添加反馈失败，请重试');
+                }
+            });
+
+            // 在历史记录中添加"添加反馈"按钮
+            function addFeedbackButtonToHistoryCards() {
+                const historyCards = document.querySelectorAll('.history-card');
+                historyCards.forEach(card => {
+                    // 确保记录ID正确获取
+                    const recordId = card.getAttribute('data-id');
+                    console.log('当前卡片记录ID:', recordId);  // 调试日志
+                    
+                    const detailsCard = card.querySelector('.history-card-details');
+                    
+                    if (detailsCard && !detailsCard.querySelector('.add-feedback-btn')) {
+                        const addFeedbackBtn = document.createElement('button');
+                        addFeedbackBtn.classList.add('btn', 'btn-sm', 'btn-outline-primary', 'add-feedback-btn', 'mt-3');
+                        addFeedbackBtn.innerHTML = '<i class="bi bi-plus-circle me-2"></i>添加反馈';
+                        
+                        // 使用箭头函数确保正确传递recordId
+                        addFeedbackBtn.addEventListener('click', () => {
+                            console.log('点击添加反馈，记录ID:', recordId);
+                            window.openFeedbackModal(recordId);
+                        });
+                        
+                        // 添加时间线容器
+                        const timelineContainer = document.createElement('div');
+                        timelineContainer.classList.add('feedback-timeline', 'mt-3');
+                        
+                        detailsCard.appendChild(timelineContainer);
+                        detailsCard.appendChild(addFeedbackBtn);
+                        
+                        // 渲染时间线
+                        const records = JSON.parse(localStorage.getItem('errorReflections') || '[]');
+                        const record = records.find(r => r.id === recordId);
+                        if (record) {
+                            timelineContainer.innerHTML = `
+                                <h5>反馈时间线</h5>
+                                <div class="timeline">
+                                    ${renderFeedbackTimeline(record)}
+                                </div>
+                                <div class="feedback-stats mt-3">
+                                    <p>成功率：${calculateSuccessRate(record).toFixed(2)}%</p>
+                                    <p>高频感受：${extractFrequentFeelings(record).join('，') || '暂无'}</p>
+                                </div>
+                            `;
+                        }
+                    }
+                });
+            }
+
+            // 在渲染历史记录后添加反馈按钮
+            const originalRenderHistoryList = renderHistoryList;
+            renderHistoryList = function(...args) {
+                originalRenderHistoryList.apply(this, args);
+                addFeedbackButtonToHistoryCards();
+            };
+
+            // 初始调用
+            addFeedbackButtonToHistoryCards();
         });
     </script>
 </body>
