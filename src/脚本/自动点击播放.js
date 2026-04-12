@@ -14,7 +14,6 @@
 
   // 自动点击按钮逻辑
   function autoClick() {
-    // 18av.mm-cg.com 的 "Agree TOS"
     const agreeButton = document.getElementById('mvspan_2_s_k_i_p_bottom');
     if (agreeButton) {
       console.log('找到"Agree TOS"按钮，正在点击...');

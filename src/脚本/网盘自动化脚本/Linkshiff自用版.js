@@ -332,7 +332,7 @@
 		$tcloud: {
 			api: {
 				getAccessToken: "https://api.cloud.189.cn/open/oauth2/ssoH5.action",
-				getLink: "https://api.cloud.189.cn/open/file/getFileDownloadUrl.action"
+				getLink: "https://cloud.189.cn/api/open/file/getFileDownloadUrl.action"
 			},
 			mount: {
 				home: "[class*=\"FileHead_file-head-left\"]",
@@ -6120,13 +6120,13 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 					url += `&dt=1&shareId=${item.shareId}`;
 					_sign += `&dt=1&shareId=${item.shareId}`;
 				}
-				let res = await base.get(url, { "Accept": "application/json;charset=UTF-8", "Sign-Type": 1, "Accesstoken": token, "Timestamp": time, "Signature": md5(_sign).toString() });
+				let res = await base.get(url, { "accept": "application/json;charset=UTF-8", "sign-type": 1, "accesstoken": token, "timestamp": time, "signature": md5(_sign).toString() });
 				if (res.res_code == 0) {
 					return {
 						index,
 						downloadUrl: res.fileDownloadUrl
 					};
-				} else if (res.errorcode == "InvalidSessionKey") {
+				} else if (res.errorCode == "InvalidSessionKey") {
 					return {
 						index,
 						downloadUrl: "提示：<br/>请先登录网盘~"

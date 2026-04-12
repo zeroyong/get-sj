@@ -831,11 +831,16 @@
                 }
             });
             doc.on('click', '.listener-link-rpc', async (e) => {
+                console.log('【天翼云盘RPC调试】单个文件RPC下载按钮被点击');
                 let target = $(e.currentTarget);
+                console.log('【天翼云盘RPC调试】目标元素:', target);
+                console.log('【天翼云盘RPC调试】文件名:', e.currentTarget.dataset.filename);
+                console.log('【天翼云盘RPC调试】下载链接:', e.currentTarget.dataset.link);
                 target.find('.icon').remove();
                 target.find('.pl-loading').remove();
                 target.prepend(base.createLoading());
                 let res = await this.sendLinkToRPC(e.currentTarget.dataset.filename, e.currentTarget.dataset.link);
+                console.log('【天翼云盘RPC调试】RPC发送结果:', res);
                 if (res === 'success') {
                     $('.listener-rpc-task').show();
                     target.removeClass('pl-btn-danger').html('发送成功，快去看看吧！').animate({opacity: '0.5'}, "slow");
@@ -846,6 +851,8 @@
                 }
             });
             doc.on('click', '.listener-send-rpc', (e) => {
+                console.log('【天翼云盘RPC调试】批量发送RPC按钮被点击');
+                console.log('【天翼云盘RPC调试】RPC按钮数量:', $('.listener-link-rpc').length);
                 $('.listener-link-rpc').click();
                 $(e.target).text('发送完成，发送结果见上方按钮！').animate({opacity: '0.5'}, "slow");
             });
@@ -1096,6 +1103,8 @@
         },
 
         async sendLinkToRPC(filename, link) {
+            console.log('【天翼云盘RPC调试】filename:', filename);
+            console.log('【天翼云盘RPC调试】link:', link);
             let rpc = {
                 domain: base.getValue('setting_rpc_domain'),
                 port: base.getValue('setting_rpc_port'),
@@ -1103,10 +1112,12 @@
                 token: base.getValue('setting_rpc_token'),
                 dir: base.getValue('setting_rpc_dir'),
             };
+            console.log('【天翼云盘RPC调试】RPC配置:', rpc);
             let BDUSS = this.getBDUSS();
             if (!BDUSS) return 'assistant';
 
             let url = `${rpc.domain}:${rpc.port}${rpc.path}`;
+            console.log('【天翼云盘RPC调试】RPC URL:', url);
             let rpcData = {
                 id: new Date().getTime(),
                 jsonrpc: '2.0',
@@ -1117,11 +1128,14 @@
                     header: [`User-Agent: ${pan.ua}`, `Cookie: BDUSS=${BDUSS}`]
                 }]
             };
+            console.log('【天翼云盘RPC调试】RPC数据:', JSON.stringify(rpcData));
             try {
                 let res = await base.post(url, rpcData, {"User-Agent": pan.ua}, '');
+                console.log('【天翼云盘RPC调试】响应:', res);
                 if (res.result) return 'success';
                 return 'fail';
             } catch (e) {
+                console.log('【天翼云盘RPC调试】错误:', e);
                 return 'fail';
             }
         },
@@ -1278,6 +1292,8 @@
                 }
             });
             doc.on('click', '.listener-send-rpc', (e) => {
+                console.log('【天翼云盘RPC调试】批量发送RPC按钮被点击');
+                console.log('【天翼云盘RPC调试】RPC按钮数量:', $('.listener-link-rpc').length);
                 $('.listener-link-rpc').click();
                 $(e.target).text('发送完成，发送结果见上方按钮！').animate({opacity: '0.5'}, "slow");
             });
@@ -1476,6 +1492,8 @@
         },
 
         async sendLinkToRPC(filename, link) {
+            console.log('【天翼云盘RPC调试】filename:', filename);
+            console.log('【天翼云盘RPC调试】link:', link);
             let rpc = {
                 domain: base.getValue('setting_rpc_domain'),
                 port: base.getValue('setting_rpc_port'),
@@ -1483,8 +1501,10 @@
                 token: base.getValue('setting_rpc_token'),
                 dir: base.getValue('setting_rpc_dir'),
             };
+            console.log('【天翼云盘RPC调试】RPC配置:', rpc);
 
             let url = `${rpc.domain}:${rpc.port}${rpc.path}`;
+            console.log('【天翼云盘RPC调试】RPC URL:', url);
             let rpcData = {
                 id: new Date().getTime(),
                 jsonrpc: '2.0',
@@ -1492,14 +1512,17 @@
                 params: [`token:${rpc.token}`, [link], {
                     dir: rpc.dir,
                     out: filename,
-                    header: [`Referer: https://www.aliyundrive.com/`]
+                    header: []
                 }]
             };
+            console.log('【天翼云盘RPC调试】RPC数据:', JSON.stringify(rpcData));
             try {
-                let res = await base.post(url, rpcData, {"Referer": "https://www.aliyundrive.com/"}, '');
+                let res = await base.post(url, rpcData, {}, '');
+                console.log('【天翼云盘RPC调试】响应:', res);
                 if (res.result) return 'success';
                 return 'fail';
             } catch (e) {
+                console.log('【天翼云盘RPC调试】错误:', e);
                 return 'fail';
             }
         },
@@ -1616,6 +1639,8 @@
                 }
             });
             doc.on('click', '.listener-send-rpc', (e) => {
+                console.log('【天翼云盘RPC调试】批量发送RPC按钮被点击');
+                console.log('【天翼云盘RPC调试】RPC按钮数量:', $('.listener-link-rpc').length);
                 $('.listener-link-rpc').click();
                 $(e.target).text('发送完成，发送结果见上方按钮！').animate({opacity: '0.5'}, "slow");
             });
@@ -1808,6 +1833,8 @@
         },
 
         async sendLinkToRPC(filename, link) {
+            console.log('【天翼云盘RPC调试】filename:', filename);
+            console.log('【天翼云盘RPC调试】link:', link);
             let rpc = {
                 domain: base.getValue('setting_rpc_domain'),
                 port: base.getValue('setting_rpc_port'),
@@ -1815,8 +1842,10 @@
                 token: base.getValue('setting_rpc_token'),
                 dir: base.getValue('setting_rpc_dir'),
             };
+            console.log('【天翼云盘RPC调试】RPC配置:', rpc);
 
             let url = `${rpc.domain}:${rpc.port}${rpc.path}`;
+            console.log('【天翼云盘RPC调试】RPC URL:', url);
             let rpcData = {
                 id: new Date().getTime(),
                 jsonrpc: '2.0',
@@ -1827,11 +1856,14 @@
                     header: []
                 }]
             };
+            console.log('【天翼云盘RPC调试】RPC数据:', JSON.stringify(rpcData));
             try {
                 let res = await base.post(url, rpcData, {}, '');
+                console.log('【天翼云盘RPC调试】响应:', res);
                 if (res.result) return 'success';
                 return 'fail';
             } catch (e) {
+                console.log('【天翼云盘RPC调试】错误:', e);
                 return 'fail';
             }
         },
@@ -1945,6 +1977,8 @@
                 }
             });
             doc.on('click', '.listener-send-rpc', (e) => {
+                console.log('【天翼云盘RPC调试】批量发送RPC按钮被点击');
+                console.log('【天翼云盘RPC调试】RPC按钮数量:', $('.listener-link-rpc').length);
                 $('.listener-link-rpc').click();
                 $(e.target).text('发送完成，发送结果见上方按钮！').animate({opacity: '0.5'}, "slow");
             });
@@ -2142,6 +2176,8 @@
         },
 
         async sendLinkToRPC(filename, link) {
+            console.log('【天翼云盘RPC调试】filename:', filename);
+            console.log('【天翼云盘RPC调试】link:', link);
             let rpc = {
                 domain: base.getValue('setting_rpc_domain'),
                 port: base.getValue('setting_rpc_port'),
@@ -2149,8 +2185,10 @@
                 token: base.getValue('setting_rpc_token'),
                 dir: base.getValue('setting_rpc_dir'),
             };
+            console.log('【天翼云盘RPC调试】RPC配置:', rpc);
 
             let url = `${rpc.domain}:${rpc.port}${rpc.path}`;
+            console.log('【天翼云盘RPC调试】RPC URL:', url);
             let rpcData = {
                 id: new Date().getTime(),
                 jsonrpc: '2.0',
@@ -2161,11 +2199,14 @@
                     header: []
                 }]
             };
+            console.log('【天翼云盘RPC调试】RPC数据:', JSON.stringify(rpcData));
             try {
                 let res = await base.post(url, rpcData, {}, '');
+                console.log('【天翼云盘RPC调试】响应:', res);
                 if (res.result) return 'success';
                 return 'fail';
             } catch (e) {
+                console.log('【天翼云盘RPC调试】错误:', e);
                 return 'fail';
             }
         },
@@ -2285,6 +2326,8 @@
                 }
             });
             doc.on('click', '.listener-send-rpc', (e) => {
+                console.log('【天翼云盘RPC调试】批量发送RPC按钮被点击');
+                console.log('【天翼云盘RPC调试】RPC按钮数量:', $('.listener-link-rpc').length);
                 $('.listener-link-rpc').click();
                 $(e.target).text('发送完成，发送结果见上方按钮！').animate({opacity: '0.5'}, "slow");
             });
@@ -2433,6 +2476,8 @@
         },
 
         async sendLinkToRPC(filename, link) {
+            console.log('【天翼云盘RPC调试】filename:', filename);
+            console.log('【天翼云盘RPC调试】link:', link);
             let rpc = {
                 domain: base.getValue('setting_rpc_domain'),
                 port: base.getValue('setting_rpc_port'),
@@ -2440,8 +2485,10 @@
                 token: base.getValue('setting_rpc_token'),
                 dir: base.getValue('setting_rpc_dir'),
             };
+            console.log('【天翼云盘RPC调试】RPC配置:', rpc);
 
             let url = `${rpc.domain}:${rpc.port}${rpc.path}`;
+            console.log('【天翼云盘RPC调试】RPC URL:', url);
             let rpcData = {
                 id: new Date().getTime(),
                 jsonrpc: '2.0',
@@ -2452,11 +2499,14 @@
                     header: [`Cookie: ${document.cookie}`]
                 }]
             };
+            console.log('【天翼云盘RPC调试】RPC数据:', JSON.stringify(rpcData));
             try {
                 let res = await base.post(url, rpcData, {"Cookie": document.cookie}, '');
+                console.log('【天翼云盘RPC调试】响应:', res);
                 if (res.result) return 'success';
                 return 'fail';
             } catch (e) {
+                console.log('【天翼云盘RPC调试】错误:', e);
                 return 'fail';
             }
         },
@@ -2575,6 +2625,8 @@
                 }
             });
             doc.on('click', '.listener-send-rpc', (e) => {
+                console.log('【天翼云盘RPC调试】批量发送RPC按钮被点击');
+                console.log('【天翼云盘RPC调试】RPC按钮数量:', $('.listener-link-rpc').length);
                 $('.listener-link-rpc').click();
                 $(e.target).text('发送完成，发送结果见上方按钮！').animate({opacity: '0.5'}, "slow");
             });
@@ -2816,6 +2868,8 @@
         },
 
         async sendLinkToRPC(filename, link) {
+            console.log('【天翼云盘RPC调试】filename:', filename);
+            console.log('【天翼云盘RPC调试】link:', link);
             let rpc = {
                 domain: base.getValue('setting_rpc_domain'),
                 port: base.getValue('setting_rpc_port'),
@@ -2823,8 +2877,10 @@
                 token: base.getValue('setting_rpc_token'),
                 dir: base.getValue('setting_rpc_dir'),
             };
+            console.log('【天翼云盘RPC调试】RPC配置:', rpc);
 
             let url = `${rpc.domain}:${rpc.port}${rpc.path}`;
+            console.log('【天翼云盘RPC调试】RPC URL:', url);
             let rpcData = {
                 id: new Date().getTime(),
                 jsonrpc: '2.0',
@@ -2835,11 +2891,14 @@
                     header: []
                 }]
             };
+            console.log('【天翼云盘RPC调试】RPC数据:', JSON.stringify(rpcData));
             try {
                 let res = await base.post(url, rpcData, {}, '');
+                console.log('【天翼云盘RPC调试】响应:', res);
                 if (res.result) return 'success';
                 return 'fail';
             } catch (e) {
+                console.log('【天翼云盘RPC调试】错误:', e);
                 return 'fail';
             }
         },
