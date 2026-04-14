@@ -5887,6 +5887,42 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 				if (!temp.mode) return;
 				temp.main.getLink();
 			});
+			$doc.on("click", "body:not(#sweetalert2-container) .c-file-list .ant-table-row, body:not(#sweetalert2-container) .file-list-wrap .row", async function (e) {
+				let row = $(e.currentTarget);
+				let fileId = row.data("file-id") || row.attr("data-file-id");
+				if (!fileId) {
+					let parentRow = row.closest("[data-file-id]");
+					fileId = parentRow.data("file-id") || parentRow.attr("data-file-id");
+				}
+				if (!fileId) return;
+				try {
+					let vueEl = document.querySelector(".c-file-list");
+					let allFiles = [...(vueEl.__vue__.selectedList || []), ...(vueEl.__vue__.fileList || [])];
+					let fileItem = allFiles.find(f => f.fileId == fileId || f.id == fileId);
+					if (!fileItem || fileItem.isFolder) return;
+					base.console.log("【LinkSwift】cloud.189 点击文件\nfileId:", fileId, "\n文件信息:", JSON.stringify(fileItem, null, 2));
+					let token = base.getStorage("accessToken");
+					if (!token) {
+						token = await $tcloud.getToken();
+					}
+					if (!token) return message.error("请先登录网盘");
+					let result = await $tcloud.getFileUrlByOnce(fileItem, 0, token);
+					base.console.log("【LinkSwift】cloud.189 下载链接\n结果:", result);
+					if (result.downloadUrl && result.downloadUrl.startsWith("http")) {
+						message.info("正在发送到RPC...");
+						let rpcRes = await base.sendLinkToAria2(result.downloadUrl, fileItem.fileName || fileItem.name);
+						if (rpcRes === "success") {
+							message.success("发送成功!");
+						} else {
+							message.error("发送失败");
+						}
+					} else {
+						message.warning(result.downloadUrl || "获取链接失败");
+					}
+				} catch (err) {
+					base.console.error("获取文件信息失败", err);
+				}
+			});
 			$doc.on("click", ".listener-api-download.enhance", async function (e) {
 				e.preventDefault();
 				var status = base._EventFactory(e);
@@ -6044,6 +6080,72 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 				tag.fadeOut();
 			}, true);
 		},
+		injectDownloadButtons() {
+			setInterval(function () {
+				let container = $(".c-file-list");
+				if (container.find(".tcloud-rpc-btn").length > 0) return;
+				let vueEl = container[0];
+				if (!vueEl || !vueEl.__vue__) return;
+				let fileList = vueEl.__vue__.fileList || [];
+				if (fileList.length === 0) return;
+				base.console.log("【LinkSwift】cloud.189 注入按钮\n文件数:", fileList.length);
+				fileList.forEach(function (fileItem) {
+					let nameSpan = container.find(`.file-item-name-fileName-span[title="${fileItem.fileName}"]`);
+					let row = nameSpan.closest(".c-file-item");
+					if (!row || row.length === 0 || row.find(".tcloud-rpc-btn").length > 0) return;
+					if (!nameSpan.length) return;
+					let fileId = fileItem.fileId;
+					base.console.log("【LinkSwift】添加按钮到:", fileItem.fileName);
+					if (nameSpan.length && !row.find(".tcloud-rpc-btn").length) {
+						let btn = $(`<span class="tcloud-rpc-btn" style="margin-left:8px;cursor:pointer;color:#2b89ea;font-size:12px;">[RPC下载]</span>`);
+						btn.click(async function (e) {
+							e.stopPropagation();
+							if (btn.text() === "发送中...") return;
+							btn.text("发送中...");
+							try {
+								let vueEl = document.querySelector(".c-file-list");
+								let selectedList = vueEl.__vue__.selectedList || [];
+								let fileItem = selectedList.find(f => f.fileId == fileId || f.id == fileId);
+								if (!fileItem) {
+									let allFiles = vueEl.__vue__.fileList || [];
+									fileItem = allFiles.find(f => f.fileId == fileId || f.id == fileId);
+								}
+								if (!fileItem || fileItem.isFolder) {
+									btn.text("文件夹");
+									return setTimeout(() => btn.text("[RPC下载]"), 2000);
+								}
+								base.console.log("【LinkSwift】cloud.189 RPC下载\nfileId:", fileId, "\n文件:", fileItem.fileName, "\n_shareDownParams:", fileItem._shareDownParams);
+								let token = base.getStorage("accessToken");
+								if (!token) {
+									token = await $tcloud.getToken();
+								}
+								if (!token) {
+									btn.text("请登录");
+									return setTimeout(() => btn.text("[RPC下载]"), 2000);
+								}
+								let result = await $tcloud.getFileUrlByOnce(fileItem, 0, token);
+								base.console.log("【LinkSwift】cloud.189 下载链接\n结果:", result);
+								if (result.downloadUrl && result.downloadUrl.startsWith("http")) {
+									let rpcRes = await base.sendLinkToAria2(result.downloadUrl, fileItem.fileName || fileItem.name);
+									if (rpcRes === "success") {
+										btn.text("成功!");
+									} else {
+										btn.text("失败");
+									}
+								} else {
+									btn.text("链接无效");
+								}
+							} catch (err) {
+								base.console.error("RPC下载失败", err);
+								btn.text("错误");
+							}
+							setTimeout(() => btn.text("[RPC下载]"), 3000);
+						});
+						nameSpan.after(btn);
+					}
+				});
+			}, true);
+		},
 		beautifyPage() {
 			if (base.getValue("setting_ui_theme").custom.$tcloud !== true) return;
 			base.adaptiveThemeOverride([
@@ -6099,6 +6201,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 			$doc.find(".loading-popup .loading-title").html(`令牌获取中`);
 			$doc.find(".loading-popup .swal2-html-container").html(`<div>正在获取状态~</div>`);
 			let res = await base.getFinal(config.$tcloud.api.getAccessToken, undefined, true);
+			base.console.log("【LinkSwift】cloud.189 getToken\n获取AccessToken地址:", config.$tcloud.api.getAccessToken + "\n返回结果:", res);
 			let accessToken = res.match(/accessToken=(\w+)/)?.[1];
 			accessToken && base.setStorage("accessToken", accessToken);
 			$doc.find(".loading-popup .loading-title").html(`令牌获取中`);
@@ -6120,7 +6223,9 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 					url += `&dt=1&shareId=${item.shareId}`;
 					_sign += `&dt=1&shareId=${item.shareId}`;
 				}
-				let res = await base.get(url, { "accept": "application/json;charset=UTF-8", "sign-type": 1, "accesstoken": token, "timestamp": time, "signature": md5(_sign).toString() });
+				let signature = md5(_sign).toString();
+				base.console.log("【LinkSwift】cloud.189 GetFileUrl\n请求地址：" + url + "\n请求头部：", { "Accept": "application/json;charset=UTF-8", "Sign-Type": "1", "AccessToken": token, "Timestamp": time, "Signature": signature });
+				let res = await base.get(url, { "accept": "application/json;charset=UTF-8", "sign-type": 1, "accesstoken": token, "timestamp": time, "signature": signature });
 				if (res.res_code == 0) {
 					return {
 						index,
@@ -6172,6 +6277,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 				},
 			});
 			let selectList = this.getSelectedList();
+			base.console.log("【LinkSwift】cloud.189 getSelectedList\n获取方式: .c-file-list.__vue__.selectedList\n选中文件列表:", JSON.stringify(selectList, null, 2));
 			if (selectList.length === 0) return message.error("提示：<br/>请勾选要下载的文件哦~");
 			if (selectList.every(item => item.isFolder)) return message.error("提示：<br/>请打开文件夹后再勾选文件~");
 			selectList = selectList.filter(item => !item.isFolder)
@@ -6234,6 +6340,7 @@ a.downloadSubtitle:disabled, button.downloadSubtitle:disabled{background-color:$
 			} else {
 				this.addInitButton();
 			}
+			this.injectDownloadButtons();
 			this.addPageListener();
 			this.getToken();
 		},
