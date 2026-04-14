@@ -1,5 +1,5 @@
 // ==UserScript==
-// @name              网盘直链下载助手 （自动显示暗号）
+// @name              网盘直链下载助手 （自动显示暗号）-自用版
 // @namespace         https://greasyfork.org/zh-CN/users/76501-eroslp
 // @version           6.2.7
 // @author            eroslp
@@ -594,35 +594,12 @@
         },
 
         async initDialog() {
-			let secret = "请输入暗号：" + pan.num;
-            let result = await Swal.fire({
-                title: pan.init[0],
-                html: `<div>
-                <img style="width: 250px;margin-bottom: 10px;" src="${pan.img}" alt="${pan.img}">
-                <input class="swal2-input" id="init" type="text" placeholder="${secret}">
-				        <div>脚本推荐：<a target="_blank" href="https://greasyfork.org/zh-CN/scripts/499582-%E5%85%8D%E8%B4%B9%E8%8A%82%E7%82%B9-%E7%A7%91%E5%AD%A6%E4%B8%8A%E7%BD%91-%E5%85%8D%E8%B4%B9%E6%A2%AF%E5%AD%90-%E5%85%8D%E8%B4%B9%E6%9C%BA%E5%9C%BA-ssr-v2ray-clash%E5%85%8D%E8%B4%B9%E8%8A%82%E7%82%B9%E8%AE%A2%E9%98%85%E5%9C%B0%E5%9D%80%E5%88%86%E4%BA%AB-%E7%9B%B4%E8%BF%9Efacebookgoogleyoutube-%E5%B0%BD%E6%83%85%E7%9C%8B%E8%A7%86%E9%A2%91%E7%BD%91%E7%AB%99-%E6%B5%81%E9%87%8F%E7%94%A8%E4%B8%8D%E7%8E%A9">免费节点，科学上网，免费梯子，免费机场，ssr/v2ray/clash免费节点订阅地址分享，直连facebookgoogleyoutube，尽情看视频网站，流量用不玩。</a></div>
-                </div>`,
-                allowOutsideClick: false,
-                showCloseButton: true,
-                confirmButtonText: '确定'
-            });
-            if (result.isDismissed && result.dismiss === 'close') return;
-            if (pan.num === $('#init').val() || pan.license === $('#init').val()) {
-                base.setValue('setting_init_code', pan.num);
-                base.setValue('license', pan.license);
-                message.success(pan.init[2]);
-                setTimeout(() => {
-                    history.go(0);
-                }, 1500);
-            } else {
-                await Swal.fire({
-                    title: pan.init[3],
-                    text: pan.init[4],
-                    confirmButtonText: '重新输入',
-                    imageUrl: pan.img,
-                });
-                await this.initDialog();
-            }
+            base.setValue('setting_init_code', pan.num);
+            base.setValue('license', pan.license);
+            message.success(pan.init[2]);
+            setTimeout(() => {
+                history.go(0);
+            }, 1500);
         },
     };
 
@@ -1757,6 +1734,33 @@
             res.forEach(val => {
                 selectList[val.index].downloadUrl = val.downloadUrl;
             });
+
+            if (mode === 'rpc') {
+                Swal.showLoading();
+                let successCount = 0;
+                let failCount = 0;
+                for (let i = 0; i < selectList.length; i++) {
+                    let item = selectList[i];
+                    if (item.isFolder) continue;
+                    if (item.downloadUrl && !item.downloadUrl.startsWith('提示：')) {
+                        let result = await this.sendLinkToRPC(item.fileName, item.downloadUrl);
+                        if (result === 'success') {
+                            successCount++;
+                        } else {
+                            failCount++;
+                        }
+                    } else {
+                        failCount++;
+                    }
+                }
+                Swal.close();
+                if (successCount > 0) {
+                    message.success(`已成功推送 ${successCount} 个文件到 RPC 下载器！${failCount > 0 ? '失败 ' + failCount + ' 个' : ''}`);
+                } else {
+                    message.error('推送失败，请检查您的RPC配置信息！');
+                }
+                return;
+            }
 
             let html = this.generateDom(selectList);
             this.showMainDialog(pan[mode][0], html, pan[mode][1]);
