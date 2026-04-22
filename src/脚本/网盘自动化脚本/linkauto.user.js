@@ -374,6 +374,9 @@
             }, {
                 name: 'license',
                 value: ''
+            }, {
+                name: 'setting_default_rpc',
+                value: 'false'
             }];
 
             value.forEach((v) => {
@@ -398,6 +401,7 @@
                 dom += `<option value="${k}" ${base.getValue('setting_terminal_type') === k ? 'selected' : ''}>${terminalType[k]}</option>`;
             });
             dom += `</select></label>`;
+            dom += `<label class="pl-setting-label"><div class="pl-label">默认RPC下载</div><input type="checkbox" class="listener-default-rpc" ${base.getValue('setting_default_rpc') === 'true' ? 'checked' : ''} style="width:18px;height:18px;margin-left:10px;"><span style="margin-left:5px;color:#666;font-size:12px;">勾选后点击下载助手直接推送RPC</span></label>`;
             dom += `<label class="pl-setting-label"><div class="pl-label">主题颜色</div> <div class="pl-color">${btn}<div></label>`;
             dom = '<div>' + dom + '</div>';
 
@@ -435,6 +439,9 @@
             });
             doc.on('change', '.listener-terminal', async (e) => {
                 base.setValue('setting_terminal_type', e.target.value);
+            });
+            doc.on('change', '.listener-default-rpc', async (e) => {
+                base.setValue('setting_default_rpc', e.target.checked ? 'true' : 'false');
             });
         },
 
@@ -846,14 +853,29 @@
         addButton() {
             if (!pt) return;
             let $toolWrap;
-            let $button = $(`<div class="g-dropdown-button pointer pl-button"><div style="color:#fff;background: ${color};border-color:${color}" class="g-button g-button-blue"><span class="g-button-right"><em class="icon icon-download"></em><span class="text" style="width: 60px;">下载助手</span></span></div><div class="menu" style="width:auto;z-index:41;border-color:${color}"><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="api">API下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="aria">Aria下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="rpc">RPC下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="curl">cURL下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="bc">BC下载</div><li class="g-button-menu pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.new : ''}</div></div>`);
+            let defaultRpc = base.getValue('setting_default_rpc') === 'true';
+            let buttonHtml = defaultRpc
+                ? (pt === 'home' || pt === 'main' 
+                    ? `<div class="pl-button" style="position: relative; display: inline-block; margin-right: 8px;"><button class="u-button u-button--primary u-button--small is-round is-has-icon" style="background: ${color};border-color: ${color};font-size: 14px; padding: 8px 16px; border: none;"><i class="u-icon u-icon-download"></i><span>下载助手</span></button></div>`
+                    : `<div class="g-dropdown-button pointer pl-button" style="opacity:.5"><div style="color:#fff;background: ${color};border-color:${color}" class="g-button g-button-blue"><span class="g-button-right"><em class="icon icon-download"></em><span class="text" style="width: 60px;">下载助手</span></span></div></div>`)
+                : (pt === 'home' 
+                    ? `<div class="g-dropdown-button pointer pl-button"><div style="color:#fff;background: ${color};border-color:${color}" class="g-button g-button-blue"><span class="g-button-right"><em class="icon icon-download"></em><span class="text" style="width: 60px;">下载助手</span></span></div><div class="menu" style="width:auto;z-index:41;border-color:${color}"><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="api">API下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="aria">Aria下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="rpc">RPC下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="curl">cURL下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="bc">BC下载</div><li class="g-button-menu pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.new : ''}</div></div>`
+                    : (pt === 'main'
+                        ? `<div class="pl-button" style="position: relative; display: inline-block; margin-right: 8px;"><button class="u-button u-button--primary u-button--small is-round is-has-icon" style="background: ${color};border-color: ${color};font-size: 14px; padding: 8px 16px; border: none;"><i class="u-icon u-icon-download"></i><span>下载助手</span></button><ul class="dropdown-list nd-common-float-menu pl-dropdown-menu"><li class="sub cursor-p pl-button-mode" data-mode="api">API下载</li><li class="sub cursor-p pl-button-mode" data-mode="aria">Aria下载</li><li class="sub cursor-p pl-button-mode" data-mode="rpc">RPC下载</li><li class="sub cursor-p pl-button-mode" data-mode="curl">cURL下载</li><li class="sub cursor-p pl-button-mode" data-mode="bc" >BC下载</li><li class="sub cursor-p pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.newX : ''}</ul></div>`
+                        : `<div class="g-dropdown-button pointer pl-button"><div style="color:#fff;background: ${color};border-color:${color}" class="g-button g-button-blue"><span class="g-button-right"><em class="icon icon-download"></em><span class="text" style="width: 60px;">下载助手</span></span></div><div class="menu" style="width:auto;z-index:41;border-color:${color}"><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="api">API下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="aria">Aria下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="rpc">RPC下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="curl">cURL下载</div><div style="color:${color}" class="g-button-menu pl-button-mode" data-mode="bc">BC下载</div><li class="g-button-menu pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.new : ''}</div></div>`));
+            let $button = $(buttonHtml);
             if (pt === 'home') $toolWrap = $(pan.btn.home);
-            if (pt === 'main') {
-                $toolWrap = $(pan.btn.main);
-                $button = $(`<div class="pl-button" style="position: relative; display: inline-block; margin-right: 8px;"><button class="u-button u-button--primary u-button--small is-round is-has-icon" style="background: ${color};border-color: ${color};font-size: 14px; padding: 8px 16px; border: none;"><i class="u-icon u-icon-download"></i><span>下载助手</span></button><ul class="dropdown-list nd-common-float-menu pl-dropdown-menu"><li class="sub cursor-p pl-button-mode" data-mode="api">API下载</li><li class="sub cursor-p pl-button-mode" data-mode="aria">Aria下载</li><li class="sub cursor-p pl-button-mode" data-mode="rpc">RPC下载</li><li class="sub cursor-p pl-button-mode" data-mode="curl">cURL下载</li><li class="sub cursor-p pl-button-mode" data-mode="bc" >BC下载</li><li class="sub cursor-p pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.newX : ''}</ul></div>`);
-            }
+            if (pt === 'main') $toolWrap = $(pan.btn.main);
             if (pt === 'share') $toolWrap = $(pan.btn.share);
             $toolWrap.prepend($button);
+            
+            if (defaultRpc) {
+                $button.click(() => {
+                    mode = 'rpc';
+                    this.getPCSLink();
+                });
+            }
+            
             this.setBDUSS();
             this.addPageListener();
         },
@@ -1091,15 +1113,15 @@
                 params: [`token:${rpc.token}`, [link], {
                     dir: rpc.dir,
                     out: filename,
-                    header: [`User-Agent: ${pan.ua}`, `Cookie: BDUSS=${BDUSS}`]
+                    header: []
                 }]
             };
             try {
-                let res = await base.post(url, rpcData, {"User-Agent": pan.ua}, '');
-                if (res.result) return 'success';
-                return 'fail';
+                let res = await base.post(url, rpcData, {}, '');
+                if (res.result) return { status: 'success', filename: filename };
+                return { status: 'fail', filename: filename };
             } catch (e) {
-                return 'fail';
+                return { status: 'fail', filename: filename };
             }
         },
 
@@ -1293,7 +1315,11 @@
         addButton() {
             if (!pt) return;
             let $toolWrap;
-            let $button = $(`<div class="ali-button pl-button"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M853.333 938.667H170.667a85.333 85.333 0 0 1-85.334-85.334v-384A85.333 85.333 0 0 1 170.667 384H288a32 32 0 0 1 0 64H170.667a21.333 21.333 0 0 0-21.334 21.333v384a21.333 21.333 0 0 0 21.334 21.334h682.666a21.333 21.333 0 0 0 21.334-21.334v-384A21.333 21.333 0 0 0 853.333 448H736a32 32 0 0 1 0-64h117.333a85.333 85.333 0 0 1 85.334 85.333v384a85.333 85.333 0 0 1-85.334 85.334z" fill="#fff"/><path d="M715.03 543.552a32.81 32.81 0 0 0-46.251 0L554.005 657.813v-540.48a32 32 0 0 0-64 0v539.734L375.893 543.488a32.79 32.79 0 0 0-46.229 0 32.427 32.427 0 0 0 0 46.037l169.557 168.811a32.81 32.81 0 0 0 46.251 0l169.557-168.81a32.47 32.47 0 0 0 0-45.974z" fill="#FF9C00"/></svg><span>下载助手</span><ul class="pl-dropdown-menu"><li class="pl-dropdown-menu-item pl-button-mode" data-mode="api">API下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="aria" >Aria下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="rpc">RPC下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="curl">cURL下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="bc" >BC下载</li><li class="pl-dropdown-menu-item pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.new : ''}</ul></div>`);
+            let defaultRpc = base.getValue('setting_default_rpc') === 'true';
+            let buttonHtml = defaultRpc
+                ? `<div class="ali-button pl-button" style="background: rgb(99 125 255);"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M853.333 938.667H170.667a85.333 85.333 0 0 1-85.334-85.334v-384A85.333 85.333 0 0 1 170.667 384H288a32 32 0 0 1 0 64H170.667a21.333 21.333 0 0 0-21.334 21.333v384a21.333 21.333 0 0 0 21.334 21.334h682.666a21.333 21.333 0 0 0 21.334-21.334v-384A21.333 21.333 0 0 0 853.333 448H736a32 32 0 0 1 0-64h117.333a85.333 85.333 0 0 1 85.334 85.333v384a85.333 85.333 0 0 1-85.334 85.334z" fill="#fff"/><path d="M715.03 543.552a32.81 32.81 0 0 0-46.251 0L554.005 657.813v-540.48a32 32 0 0 0-64 0v539.734L375.893 543.488a32.79 32.79 0 0 0-46.229 0 32.427 32.427 0 0 0 0 46.037l169.557 168.811a32.81 32.81 0 0 0 46.251 0l169.557-168.81a32.47 32.47 0 0 0 0-45.974z" fill="#FF9C00"/></svg><span>下载助手</span></div>`
+                : `<div class="ali-button pl-button"><svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path d="M853.333 938.667H170.667a85.333 85.333 0 0 1-85.334-85.334v-384A85.333 85.333 0 0 1 170.667 384H288a32 32 0 0 1 0 64H170.667a21.333 21.333 0 0 0-21.334 21.333v384a21.333 21.333 0 0 0 21.334 21.334h682.666a21.333 21.333 0 0 0 21.334-21.334v-384A21.333 21.333 0 0 0 853.333 448H736a32 32 0 0 1 0-64h117.333a85.333 85.333 0 0 1 85.334 85.333v384a85.333 85.333 0 0 1-85.334 85.334z" fill="#fff"/><path d="M715.03 543.552a32.81 32.81 0 0 0-46.251 0L554.005 657.813v-540.48a32 32 0 0 0-64 0v539.734L375.893 543.488a32.79 32.79 0 0 0-46.229 0 32.427 32.427 0 0 0 0 46.037l169.557 168.811a32.81 32.81 0 0 0 46.251 0l169.557-168.81a32.47 32.47 0 0 0 0-45.974z" fill="#FF9C00"/></svg><span>下载助手</span><ul class="pl-dropdown-menu"><li class="pl-dropdown-menu-item pl-button-mode" data-mode="api">API下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="aria" >Aria下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="rpc">RPC下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="curl">cURL下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="bc" >BC下载</li><li class="pl-dropdown-menu-item pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.new : ''}</ul></div>`;
+            let $button = $(buttonHtml);
             if (pt === 'home') {
                 base.listenElement(pan.btn.home, () => {
                     $toolWrap = $(pan.btn.home);
@@ -1309,6 +1335,13 @@
             }
             base.createDownloadIframe();
             this.addPageListener();
+            
+            if (defaultRpc) {
+                $button.click(() => {
+                    mode = 'rpc';
+                    this.getPCSLink();
+                });
+            }
         },
 
         addInitButton() {
@@ -1393,6 +1426,41 @@
                 });
 
             }
+            
+            if (mode === 'rpc') {
+                Swal.fire({
+                    title: '正在推送文件到 RPC 下载器...',
+                    html: '<div class="pl-loading"><div class="pl-loading-box"><div><div></div><div></div></div></div></div>',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => { Swal.showLoading(); }
+                });
+                let successFiles = [];
+                let failFiles = [];
+                for (let i = 0; i < selectList.length; i++) {
+                    let item = selectList[i];
+                    if (item.type === 'folder') continue;
+                    let link = item.downloadUrl || item.url;
+                    if (link && !link.startsWith('提示：')) {
+                        let result = await this.sendLinkToRPC(item.name, link);
+                        if (result.status === 'success') {
+                            successFiles.push(result.filename);
+                        } else {
+                            failFiles.push(result.filename);
+                        }
+                    } else {
+                        failFiles.push(item.name);
+                    }
+                }
+                Swal.close();
+                if (successFiles.length > 0) {
+                    message.success(`【${successFiles.join('、')}】已成功推送！${failFiles.length > 0 ? '失败: ' + failFiles.join('、') : ''}`);
+                } else {
+                    message.error('推送失败，请检查您的RPC配置信息！');
+                }
+                return;
+            }
+            
             let html = this.generateDom(selectList);
             this.showMainDialog(pan[mode][0], html, pan[mode][1]);
         },
@@ -1453,8 +1521,6 @@
         },
 
         async sendLinkToRPC(filename, link) {
-            console.log('【天翼云盘RPC调试】filename:', filename);
-            console.log('【天翼云盘RPC调试】link:', link);
             let rpc = {
                 domain: base.getValue('setting_rpc_domain'),
                 port: base.getValue('setting_rpc_port'),
@@ -1462,10 +1528,8 @@
                 token: base.getValue('setting_rpc_token'),
                 dir: base.getValue('setting_rpc_dir'),
             };
-            console.log('【天翼云盘RPC调试】RPC配置:', rpc);
 
             let url = `${rpc.domain}:${rpc.port}${rpc.path}`;
-            console.log('【天翼云盘RPC调试】RPC URL:', url);
             let rpcData = {
                 id: new Date().getTime(),
                 jsonrpc: '2.0',
@@ -1476,15 +1540,12 @@
                     header: []
                 }]
             };
-            console.log('【天翼云盘RPC调试】RPC数据:', JSON.stringify(rpcData));
             try {
                 let res = await base.post(url, rpcData, {}, '');
-                console.log('【天翼云盘RPC调试】响应:', res);
-                if (res.result) return 'success';
-                return 'fail';
+                if (res.result) return { status: 'success', filename: filename };
+                return { status: 'fail', filename: filename };
             } catch (e) {
-                console.log('【天翼云盘RPC调试】错误:', e);
-                return 'fail';
+                return { status: 'fail', filename: filename };
             }
         },
 
@@ -1618,7 +1679,12 @@
         addButton() {
             if (!pt) return;
             let $toolWrap;
-            let $button = $(`<div class="tianyi-button pl-button">下载助手<ul class="pl-dropdown-menu" style="top: 26px;"><li class="pl-dropdown-menu-item pl-button-mode" data-mode="api">API下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="aria" >Aria下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="rpc">RPC下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="curl">cURL下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="bc" >BC下载</li><li class="pl-dropdown-menu-item pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.new : ''}</ul></div>`);
+            let defaultRpc = base.getValue('setting_default_rpc') === 'true';
+            let buttonHtml = defaultRpc 
+                ? `<div class="tianyi-button pl-button" style="background:#2b89ea;">下载助手</div>`
+                : `<div class="tianyi-button pl-button">下载助手<ul class="pl-dropdown-menu" style="top: 26px;"><li class="pl-dropdown-menu-item pl-button-mode" data-mode="api">API下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="aria" >Aria下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="rpc">RPC下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="curl">cURL下载</li><li class="pl-dropdown-menu-item pl-button-mode" data-mode="bc" >BC下载</li><li class="pl-dropdown-menu-item pl-button-mode listener-open-setting">助手设置</li>${pan.code == 200 && version < pan.version ? pan.new : ''}</ul></div>`;
+            let $button = $(buttonHtml);
+            
             if (pt === 'home') {
                 base.listenElement(pan.btn.home, () => {
                     $toolWrap = $(pan.btn.home);
@@ -1631,6 +1697,14 @@
                     $('.pl-button').length === 0 && $toolWrap.prepend($button);
                 })
             }
+            
+            if (defaultRpc) {
+                $button.click(() => {
+                    mode = 'rpc';
+                    this.getPCSLink();
+                });
+            }
+            
             base.createDownloadIframe();
             this.addPageListener();
         },
@@ -1736,26 +1810,32 @@
             });
 
             if (mode === 'rpc') {
-                Swal.showLoading();
-                let successCount = 0;
-                let failCount = 0;
+                Swal.fire({
+                    title: '正在推送文件到 RPC 下载器...',
+                    html: '<div class="pl-loading"><div class="pl-loading-box"><div><div></div><div></div></div></div></div>',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => { Swal.showLoading(); }
+                });
+                let successFiles = [];
+                let failFiles = [];
                 for (let i = 0; i < selectList.length; i++) {
                     let item = selectList[i];
                     if (item.isFolder) continue;
                     if (item.downloadUrl && !item.downloadUrl.startsWith('提示：')) {
                         let result = await this.sendLinkToRPC(item.fileName, item.downloadUrl);
-                        if (result === 'success') {
-                            successCount++;
+                        if (result.status === 'success') {
+                            successFiles.push(result.filename);
                         } else {
-                            failCount++;
+                            failFiles.push(result.filename);
                         }
                     } else {
-                        failCount++;
+                        failFiles.push(item.fileName);
                     }
                 }
                 Swal.close();
-                if (successCount > 0) {
-                    message.success(`已成功推送 ${successCount} 个文件到 RPC 下载器！${failCount > 0 ? '失败 ' + failCount + ' 个' : ''}`);
+                if (successFiles.length > 0) {
+                    message.success(`【${successFiles.join('、')}】已成功推送！${failFiles.length > 0 ? '失败: ' + failFiles.join('、') : ''}`);
                 } else {
                     message.error('推送失败，请检查您的RPC配置信息！');
                 }
@@ -1840,10 +1920,10 @@
             };
             try {
                 let res = await base.post(url, rpcData, {}, '');
-                if (res.result) return 'success';
-                return 'fail';
+                if (res.result) return { status: 'success', filename: filename };
+                return { status: 'fail', filename: filename };
             } catch (e) {
-                return 'fail';
+                return { status: 'fail', filename: filename };
             }
         },
 
@@ -2174,10 +2254,10 @@
             };
             try {
                 let res = await base.post(url, rpcData, {}, '');
-                if (res.result) return 'success';
-                return 'fail';
+                if (res.result) return { status: 'success', filename: filename };
+                return { status: 'fail', filename: filename };
             } catch (e) {
-                return 'fail';
+                return { status: 'fail', filename: filename };
             }
         },
 
@@ -2460,15 +2540,15 @@
                 params: [`token:${rpc.token}`, [link], {
                     dir: rpc.dir,
                     out: filename,
-                    header: [`Cookie: ${document.cookie}`]
+                    header: []
                 }]
             };
             try {
-                let res = await base.post(url, rpcData, {"Cookie": document.cookie}, '');
-                if (res.result) return 'success';
-                return 'fail';
+                let res = await base.post(url, rpcData, {}, '');
+                if (res.result) return { status: 'success', filename: filename };
+                return { status: 'fail', filename: filename };
             } catch (e) {
-                return 'fail';
+                return { status: 'fail', filename: filename };
             }
         },
 
